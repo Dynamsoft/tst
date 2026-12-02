@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>文档找边原型 v2.2</title>
+<title>文档找边原型</title>
 <style>
 :root {
   --bg: #E8ECF1; --panel: #F7F9FB; --ink: #17203A; --muted: #566079; --rule: #C7CFDB;
@@ -111,6 +111,17 @@ button, input { font: inherit; color: inherit; }
 .guide { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); max-width: calc(100% - 56px); background: rgba(8, 12, 28, 0.84); color: #fff; font-size: 1.2rem; font-weight: 600; padding: 10px 20px; border-radius: 999px; text-align: center; overflow: hidden; pointer-events: none; white-space: nowrap; }
 .guide[hidden] { display: none; }
 .result.long { max-height: 72vh; overflow-y: auto; }
+.tips { position: absolute; inset: 18px; background: rgba(8, 12, 28, 0.94); color: #F3F5FA; display: flex; flex-direction: column; justify-content: center; padding: 20px; z-index: 3; overflow-y: auto; }
+.tips[hidden] { display: none; }
+.bed.tipson { min-height: 440px; }
+.tips h3 { margin: 0 0 12px; font-size: 1.15rem; }
+.tips ol { margin: 0 0 16px; padding-left: 1.3em; line-height: 1.7; }
+.tips ol b { color: #fff; }
+.tips .btn { align-self: flex-start; border-color: #fff; color: #fff; }
+.tips .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+@keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 61, 154, 0.55); } 50% { box-shadow: 0 0 0 8px rgba(255, 61, 154, 0); } }
+.btn.nudge { animation: nudge 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .btn.nudge { animation: none; outline: 3px solid var(--accent); outline-offset: 2px; } }
 .result.long canvas { max-height: none; width: 100%; }
 .segs { margin: 6px 0 0; padding-left: 1.4em; font-size: 0.9rem; }
 .segs li + li { margin-top: 4px; }
@@ -126,73 +137,53 @@ button, input { font: inherit; color: inherit; }
 .stagebox video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; display: none; background: #000; }
 .stagebox.cam video { display: block; }
 video.hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-[hidden] { display: none !important; }
-.top .ver { font-size: 0.8rem; font-weight: 600; vertical-align: middle; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; letter-spacing: 0; }
-.top .other { font-size: 0.87rem; margin-top: 4px; }
-.top .other a { color: var(--cyan); }
-
-.btn:disabled { opacity: 0.45; cursor: default; }
-.shots { display: flex; gap: 8px; overflow-x: auto; margin: 0; padding-bottom: 4px; flex-basis: 100%; }
-/* phones: the live camera takes the whole screen, with the controls in a bar along the bottom */
-body.fullcam { overflow: hidden; }
-/* the camera area ends where the control bar starts, so no control ever covers the picture */
-.fullcam .bed { position: fixed; top: 0; left: 0; right: 0; bottom: var(--barH, 140px); z-index: 1002; padding: env(safe-area-inset-top, 0px) 0 0; min-height: 0; overflow: hidden; background: #000; align-items: center; justify-content: center; }
-.fullcam .bed .crop { display: none; }
-.fullcam .stagebox { max-width: none; flex: none; }
-.fullcam .bed canvas { max-width: none; touch-action: none; }
-/* the guide pill sits in a reserved first row of the control bar, not over the picture */
-.fullcam .guide { position: fixed; bottom: calc(var(--barH, 140px) - 50px); z-index: 1002; font-size: 1rem; line-height: 1.4; padding: 8px 16px; }
-.fullcam .livebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; margin: 0; gap: 8px; justify-content: center;
-  padding: 56px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: #060914; color: #fff; line-height: 1.4; }
-.fullcam .livebar .btn { color: #fff; border-color: rgba(255, 255, 255, 0.75); }
-.fullcam .livebar .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.fullcam .livebar .btn { padding: 8px 10px; font-size: 0.92rem; }
-.fullcam #shotUndo { order: 1; } .fullcam #shoot { order: 2; } .fullcam #stopLive { order: 3; } .fullcam .livebar .check { order: 4; }
-.fullcam #shoot { min-height: 54px; padding: 0 18px; font-size: 1.05rem; }
-.fullcam .livebar .check { min-height: 32px; font-size: 0.85rem; }
-.fullcam .shot canvas { height: 40px; border-color: rgba(255, 255, 255, 0.4); }
-/* keep the bar short: thumbnails and the overlay switch share a row, the three buttons share the next */
-.fullcam .shots { flex: 1 1 140px; min-width: 0; order: 0; padding-bottom: 0; }
-.fullcam #ghostWrap { order: 0; }
-.shot { position: relative; flex: none; margin: 0; line-height: 0; }
-.shot canvas { height: 72px; width: auto; border: 1px solid var(--rule); }
-.shot span { position: absolute; left: 3px; top: 3px; background: var(--accent); color: var(--on-accent); font-size: 0.75rem; line-height: 1.5; padding: 0 6px; border-radius: 999px; }
-.segs li.cur { font-weight: 600; }
-.segs .mini { margin-left: 8px; min-height: 30px; padding: 2px 10px; font-size: 0.85rem; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>文档找边原型<span class="ver">v2.2</span></h1>
+    <h1>文档找边原型</h1>
     <p>边框检测和拉正都是从零写的纯 JavaScript，没有用 OpenCV，也没有用任何模型。拍一张文档，看它找得准不准。</p>
-    <p class="other">v2.2 找边改进：框的上下端以两条侧边真正结束的位置为准，不再停在票据中间的印刷横线、条码或手指处，也不再越过撕开的底边延伸到桌沿。<a href="index.html">打开 v2.1 对比</a></p>
   </header>
 
   <main class="layout">
     <section>
       <div class="bed" id="bed">
         <i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+        <div class="tips" id="tips" hidden role="dialog" aria-label="拍摄提示">
+          <h3>拍之前，先摆好</h3>
+          <ol id="tipList">
+            <li><b>放在深色、纯色的桌面上。</b>不要垫着白纸、书、报纸或别的票据。</li>
+            <li><b>一次只放一张。</b>旁边的东西尽量移开。</li>
+            <li><b>展平，别用手压住边缘。</b>需要压住时，手指放在票据外面。</li>
+            <li><b>光线充足，避开反光。</b></li>
+          </ol>
+          <div class="row"><button class="btn primary" id="tipsGo" type="button">知道了，开始</button></div>
+        </div>
         <div class="empty" id="empty"><strong>还没有画面</strong>点「拍照」拍一张文档，或者在下面选一个测试场景。</div>
         <canvas id="view" hidden></canvas>
         <div class="guide" id="guide" hidden><i id="guideBar"></i><span id="guideText"></span></div>
       </div>
       <p class="status" id="status" role="status"></p>
       <div class="livebar" id="livebar">
-        <div class="shots" id="shots" hidden></div>
         <button class="btn primary" id="shoot" type="button">拍下这一帧</button>
-        <label class="check" id="autoWrap"><input type="checkbox" id="auto" checked>就绪后自动拍下</label>
-        <button class="btn" id="shotUndo" type="button" hidden>删掉上一张</button>
+        <label class="check"><input type="checkbox" id="auto" checked>就绪后自动拍下</label>
         <button class="btn" id="stopLive" type="button">停止</button>
-        <label class="check" id="ghostWrap" hidden><input type="checkbox" id="ghost" checked>显示上一段叠图</label>
       </div>
     </section>
 
     <section>
       <div class="block">
         <h2>画面来源</h2>
+        <div class="row" style="margin-bottom:6px">
+          <select class="sel" id="target" aria-label="拍摄对象">
+            <option value="receipt" selected>拍摄对象：票据</option>
+            <option value="doc">拍摄对象：文档（A4 等）</option>
+          </select>
+          <button class="btn" id="showTips" type="button">拍摄提示</button>
+        </div>
         <label class="check"><input type="checkbox" id="longMode">长票据模式：分段拍摄，自动拼接</label>
-        <p class="hint longnote" id="longHint" hidden>打开实时相机，从票据顶部开始一段一段往下拍，每按一次「拍第 N 段」拍一段，从第 2 段起，画面顶部会叠一层半透明的上一段末尾，把它和实时画面对齐再拍。拼接完全按这个对齐来，不做图像匹配。拍完点「完成」，各段按顺序接起来，再对整张图找一次边框并拉正；框得不准，可以在「长票据分段」里点「调整」拖动四个角。从相册选的多张图仍用自动匹配拼接。</p>
+        <p class="hint longnote" id="longHint" hidden>先把票据放平，压住两端时手指放在票据外面。从票据顶部开始，依次往下拍，每一段和上一段至少重叠四分之一。拍完整张后点「完成」。从相册选图时可以一次选多张，按拍摄时间排序。</p>
         <div class="row">
           <label class="btn primary filebtn">拍照<input type="file" id="fileCam" accept="image/*" capture="environment"></label>
           <label class="btn filebtn">从相册选图<input type="file" id="file" accept="image/*" multiple></label>
@@ -210,7 +201,8 @@ body.fullcam { overflow: hidden; }
             <option value="user">前置摄像头</option>
           </select>
         </div>
-        <label class="check" style="margin-top:6px"><input type="checkbox" id="fastTrack" checked>锁定后用轻量验证代替完整检测</label>
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="guideOn" checked>实时画面显示引导框，只识别框内</label>
+        <label class="check"><input type="checkbox" id="fastTrack" checked>锁定后用轻量验证代替完整检测</label>
         <label class="check"><input type="checkbox" id="hiPhoto" checked>拍下时改用相机的最高照片分辨率</label>
         <p class="hint">实时相机在嵌入页面里通常被禁用。「模拟手持视频」用一段晃动的合成画面演示跟踪、锁定和自动拍照。</p>
         <div class="row" style="margin-top:12px">
@@ -260,7 +252,6 @@ body.fullcam { overflow: hidden; }
         <p id="segInfo" style="margin:0">还没有分段。</p>
         <ol class="segs" id="segList"></ol>
         <div class="row" style="margin-top:10px">
-          <button class="btn" id="segAll" type="button" hidden>查看整张拼接图</button>
           <button class="btn" id="segUndo" type="button">撤销最后一段</button>
           <button class="btn" id="segClear" type="button">清空重来</button>
         </div>
@@ -293,6 +284,7 @@ body.fullcam { overflow: hidden; }
           <li><b>有效性与就绪判定。</b>按《文档边框有效性判定建议》的规则检查内角、对边比、面积、透视、清晰度和反光，给出状态和一条提示。</li>
           <li><b>跟踪与锁定。</b>连续画面里把多个候选框串成轨迹，先锁定一个目标再判断是否稳定，门槛按「检测次数加最短时间」双重条件设置。</li>
           <li><b>长票据拼接。</b>被画面截断的票据用画面边缘补齐缺的边；如果票据两侧的边越过某条横线继续延伸，这条横线就是票据里印的线，不当作顶边或底边。每段按票据宽度拉正，再用相邻两段的重叠部分对齐（上下位移、左右位移、轻微缩放和倾斜），最后在重叠中间接缝并统一亮度。</li>
+          <li><b>没把握就不拍。</b>实时画面只在引导框内找；边缘被东西挡住一段、或框的形状不可能是一张平放的纸（通常是几张叠在一起）时，不自动拍，并提示用户怎么调整。3 秒内锁定不了，给出具体提示并突出手动拍照按钮。</li>
           <li><b>抹掉手指。</b>在拉正后的页面上找从页边伸进来的肤色区域，用周围的纸色填掉。</li>
         </ol>
       </div>
@@ -592,6 +584,19 @@ function buildLines(peaks, E, w, h, P) {
   return out;
 }
 
+// Longest stretch along a side with no edge at all, as a fraction of the side.
+function sideGap(L, ta, tb) {
+  if (L.virtual) return { frac: 0, mid: 0 };
+  if (ta > tb) { var t = ta; ta = tb; tb = t; }
+  var a = Math.max(0, Math.round(ta) + L.off), b = Math.min(L.nb - 1, Math.round(tb) + L.off);
+  if (b <= a) return { frac: 0, mid: 0 };
+  var run = 0, best = 0, bestEnd = a;
+  for (var i = a; i <= b; i++) {
+    if (L.pre[i + 1] - L.pre[i] === 0) { run++; if (run > best) { best = run; bestEnd = i; } } else run = 0;
+  }
+  return { frac: best / (b - a + 1), mid: bestEnd - best / 2 - L.off };
+}
+
 function lineCoverage(L, ta, tb, virtualCov) {
   if (L.virtual) return virtualCov;
   if (ta > tb) { var t = ta; ta = tb; tb = t; }
@@ -700,185 +705,7 @@ function scoreQuadDetail(P4, F, w, h, virt) {
     consSum += num / den;
     if (ml / NS < minStep) minStep = ml / NS;
   }
-  // v2.2: this document's paper colour, for checking where its ends are (adjustEnds). Taken from the
-  // unsmoothed picture by the brightest pixel near each point: print always leaves paper showing
-  // between its strokes, so a block of text still reads as paper.
-  var pgrid = new Float32Array(G * G * 3);
-  if (F.raw) for (v = 0; v < G; v++) for (u = 0; u < G; u++) {
-    var fu2 = 0.08 + 0.84 * u / (G - 1), fv2 = 0.08 + 0.84 * v / (G - 1);
-    var x2 = (1 - fu2) * (1 - fv2) * P4[0].x + fu2 * (1 - fv2) * P4[1].x + fu2 * fv2 * P4[2].x + (1 - fu2) * fv2 * P4[3].x;
-    var y2 = (1 - fu2) * (1 - fv2) * P4[0].y + fu2 * (1 - fv2) * P4[1].y + fu2 * fv2 * P4[2].y + (1 - fu2) * fv2 * P4[3].y;
-    brightest(F.raw, w, h, x2, y2, a); o = (v * G + u) * 3; pgrid[o] = a[0]; pgrid[o + 1] = a[1]; pgrid[o + 2] = a[2];
-  }
-  var pm = paperModel(F.raw ? pgrid : grid, G);
-  return { uniformity: uniformity, consistency: consSum / Math.max(1, nReal), dL: dL / Math.max(1, cnt), minStep: minStep,
-    paper: pm, shape: shapeScore(P4) };
-}
-
-/* v2.2 helpers: paper colour, skin, per-side inside/outside test, shape plausibility --------------- */
-
-// The paper's colour: per-channel median of the brighter half of the interior samples (pictures, tables
-// and bands of print are darker than the paper around them), and how far genuine paper strays from it.
-function paperModel(grid, G) {
-  var n = G * G, idx = [], i, c;
-  for (i = 0; i < n; i++) idx.push(i);
-  var lum = function (k) { return grid[k * 3] + grid[k * 3 + 1] + grid[k * 3 + 2]; };
-  idx.sort(function (a, b) { return lum(b) - lum(a); });
-  var top = idx.slice(0, Math.max(5, n >> 1)), m = top.length, ch = [[], [], []];
-  for (i = 0; i < m; i++) for (c = 0; c < 3; c++) ch[c].push(grid[top[i] * 3 + c]);
-  for (c = 0; c < 3; c++) ch[c].sort(function (a, b) { return a - b; });
-  var col = [ch[0][m >> 1], ch[1][m >> 1], ch[2][m >> 1]], ds = [];
-  for (i = 0; i < m; i++) ds.push(colDist(grid[top[i] * 3], grid[top[i] * 3 + 1], grid[top[i] * 3 + 2], col));
-  ds.sort(function (a, b) { return a - b; });
-  return { col: col, tol: clamp(3 * ds[m >> 1], 6, 16) };
-}
-// colour of the brightest pixel within 2 px of (x, y) in the unsmoothed picture R = {r, g, b}
-function brightest(R, w, h, x, y, out) {
-  var xi = Math.round(x), yi = Math.round(y), best = -1;
-  for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
-    var xx = xi + dx, yy = yi + dy;
-    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-    var i = yy * w + xx, l = R.r[i] + R.g[i] + R.b[i];
-    if (l > best) { best = l; out[0] = R.r[i]; out[1] = R.g[i]; out[2] = R.b[i]; }
-  }
-  if (best < 0) sampleF(R, w, h, x, y, out);
-}
-function colDist(r, g, b, col) { var dr = r - col[0], dg = g - col[1], db = b - col[2]; return Math.sqrt((dr * dr + dg * dg + db * db) / 3); }
-// skin (fingers holding the receipt): its outline is never a paper edge, so it does not count either way
-function isSkin(r, g, b) {
-  var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-  return r > 95 && g > 40 && b > 20 && mx - mn > 18 && r > g + 12 && r > b && r < 252;
-}
-// A flat rectangle seen by a phone: opposite sides may converge a little, but not one side upright and
-// its opposite leaning 20 degrees. 1 = plausible; falls towards 0.4 as the worst pair diverges.
-function shapeScore(P4) {
-  var ang = function (p, q) { return Math.atan2(q.y - p.y, q.x - p.x); };
-  var div = function (a1, a2) { var d = Math.abs(a1 - a2) % Math.PI; if (d > Math.PI / 2) d = Math.PI - d; return d * 180 / Math.PI; };
-  var d02 = div(ang(P4[0], P4[1]), ang(P4[3], P4[2])), d13 = div(ang(P4[1], P4[2]), ang(P4[0], P4[3]));
-  var worst = Math.max(d02, d13);
-  return 1 - 0.6 * clamp((worst - 14) / 14, 0, 1);
-}
-
-// Typical colour of a region (the quad p0 p1 p2 p3): per-channel median of its brightest-nearby samples.
-function regionColor(F, w, h, p0, p1, p2, p3) {
-  var a = [0, 0, 0], ch = [[], [], []], G = 6;
-  for (var v = 0; v < G; v++) for (var u = 0; u < G; u++) {
-    var fu = (u + 0.5) / G, fv = (v + 0.5) / G;
-    var x = (1 - fu) * (1 - fv) * p0.x + fu * (1 - fv) * p1.x + fu * fv * p2.x + (1 - fu) * fv * p3.x;
-    var y = (1 - fu) * (1 - fv) * p0.y + fu * (1 - fv) * p1.y + fu * fv * p2.y + (1 - fu) * fv * p3.y;
-    if (x < 0 || y < 0 || x > w - 1 || y > h - 1) continue;
-    if (F.raw) brightest(F.raw, w, h, x, y, a); else sampleF(F, w, h, x, y, a);
-    ch[0].push(a[0]); ch[1].push(a[1]); ch[2].push(a[2]);
-  }
-  if (!ch[0].length) return [0, 0, 0];
-  return ch.map(function (c) { c.sort(function (p, q) { return p - q; }); return c[c.length >> 1]; });
-}
-// Share of a region (the quad p0 p1 p2 p3) that looks like this document's paper.
-function paperShare(F, w, h, p0, p1, p2, p3, pm) {
-  var a = [0, 0, 0], n = 0, hit = 0, G = 7;
-  for (var v = 0; v < G; v++) for (var u = 0; u < G; u++) {
-    var fu = (u + 0.5) / G, fv = (v + 0.5) / G;
-    var x = (1 - fu) * (1 - fv) * p0.x + fu * (1 - fv) * p1.x + fu * fv * p2.x + (1 - fu) * fv * p3.x;
-    var y = (1 - fu) * (1 - fv) * p0.y + fu * (1 - fv) * p1.y + fu * fv * p2.y + (1 - fu) * fv * p3.y;
-    if (x < 0 || y < 0 || x > w - 1 || y > h - 1) continue;
-    if (F.raw) brightest(F.raw, w, h, x, y, a); else sampleF(F, w, h, x, y, a);
-    n++; if (colDist(a[0], a[1], a[2], pm.col) < 1.3 * pm.tol) hit++;
-  }
-  return n ? hit / n : 0;
-}
-// v2.2: move each end of the quad to where its two neighbouring sides really stop.
-// A document's sides are its strongest lines. When the chosen end is a printed rule, a barcode or a
-// thumb, both sides carry on past it (allowing short gaps where a finger covers one); when it is a
-// table edge or shadow beyond a torn or faint end, both sides stopped some way before it. Either way
-// the paper ends where the side lines end. An end moves only when both sides agree, the new end keeps
-// the old one's direction, and the paper agrees (the strip gained is paper, the strip given up is not).
-function adjustEnds(q, lines, w, h, F) {
-  var pts = q.pts.map(function (p) { return { x: p.x, y: p.y }; }), moved = 0;
-  var tOf = function (L, p) { return (p.x - L.cx) * L.dx + (p.y - L.cy) * L.dy; };
-  var STEP = 2, WIN = 8, maxGap = 0.14 * Math.max(w, h), inBox = function (L, t) {
-    var x = L.cx + L.dx * t, y = L.cy + L.dy * t; return x >= 1 && y >= 1 && x <= w - 2 && y <= h - 2;
-  };
-  for (var i = 0; i < 4; i++) {
-    var side = lines[q.lines[i]], LA = lines[q.lines[(i + 3) % 4]], LB = lines[q.lines[(i + 1) % 4]];
-    // a picture border standing in for this end may be pulled in (the receipt ends inside the picture),
-    // never pushed out
-    if (LA.virtual || LB.virtual) continue;
-    // neighbour A ends at corner i (its other end is corner i-1); neighbour B ends at corner i+1
-    var ends = [[LA, pts[i], pts[(i + 3) % 4]], [LB, pts[(i + 1) % 4], pts[(i + 2) % 4]]], stopT = [], ok = true;
-    for (var e = 0; e < 2; e++) {
-      var L = ends[e][0], tc = tOf(L, ends[e][1]), to = tOf(L, ends[e][2]), sg = tc > to ? 1 : -1, len = Math.abs(tc - to);
-      if (len < 20) { ok = false; break; }
-      // walk out along the side from well inside the quad; remember the last stretch with edge support
-      var t = tc - sg * 0.35 * len, last = null, gap = 0;
-      while (inBox(L, t)) {
-        var cv = lineCoverage(L, t - sg * WIN / 2, t + sg * WIN / 2, 0);
-        if (cv >= 0.5) { last = t; gap = 0; } else { gap += STEP; if (gap > maxGap) break; }
-        t += sg * STEP;
-      }
-      if (last === null) { ok = false; break; }
-      // running on past the corner only counts if the side really is there along most of the way
-      // (a finger may hide part of it; sparse texture in the background is not enough)
-      if ((last - tc) * sg > 0 && lineCoverage(L, tc, last, 0) < 0.55) last = tc;
-      // a side that stops where a finger starts says nothing about where the paper ends
-      var blocked = false;
-      if (F && F.raw) {
-        var sk = 0, ns = 0, cc = [0, 0, 0];
-        for (var tt = Math.max(last, tc) + sg * 3; Math.abs(tt - last) < maxGap && inBox(L, tt); tt += sg * 3) {
-          sampleF(F.raw, w, h, L.cx + L.dx * tt, L.cy + L.dy * tt, cc); ns++;
-          if (isSkin(cc[0], cc[1], cc[2])) sk++;
-          if (ns >= 8) break;
-        }
-        blocked = ns >= 3 && sk / ns >= 0.4;
-      }
-      stopT.push({ L: L, t: last, d: (last - tc) * sg, len: len, blocked: blocked, sg: sg, tc: tc }); // d > 0: runs on past the corner
-    }
-    if (!ok) continue;
-    // one side hidden by a finger: let the other side decide, moving both corners the same distance
-    if (stopT[0].blocked !== stopT[1].blocked) {
-      var free = stopT[0].blocked ? stopT[1] : stopT[0], hid = stopT[0].blocked ? stopT[0] : stopT[1];
-      if (free.d > 0) { hid.d = free.d; hid.t = hid.tc + hid.sg * free.d; }
-    }
-    var d0 = stopT[0].d, d1 = stopT[1].d, minMove = Math.max(6, 0.03 * Math.min(stopT[0].len, stopT[1].len));
-    if (!((d0 > minMove && d1 > minMove) || (d0 < -minMove && d1 < -minMove))) continue; // sides disagree or end here
-    // Move both corners the same distance, so the end keeps its direction. Pushing out, the longer run
-    // counts (a faint edge fades before the paper ends); pulling in, the shorter, more cautious one.
-    var dd = Math.max(d0, d1);
-    if (side.virtual && dd > 0) continue;
-    var at2 = function (s, d) { var t = s.tc + s.sg * d; return { x: s.L.cx + s.L.dx * t, y: s.L.cy + s.L.dy * t }; };
-    var at = function (s) { return at2(s, dd); };
-    var na = at(stopT[0]), nb = at(stopT[1]);
-    // the new end keeps the old end's direction (within 6 degrees)
-    var oa = Math.atan2(pts[(i + 1) % 4].y - pts[i].y, pts[(i + 1) % 4].x - pts[i].x), nang = Math.atan2(nb.y - na.y, nb.x - na.x);
-    var dA = Math.abs(oa - nang) % (2 * Math.PI); if (dA > Math.PI) dA = 2 * Math.PI - dA;
-    if (dA > 6 * Math.PI / 180) continue;
-    // and the paper must agree: the strip gained has to be this document's paper (not background whose
-    // texture happens to line up with the sides), the strip given up has to be something else
-    if (!q.paper || !F) continue;
-    if (dd > 0) {
-      var share = paperShare(F, w, h, pts[i], pts[(i + 1) % 4], nb, na, q.paper);
-      if (q.log) q.log.push({ side: i, dd: Math.round(dd), share: +share.toFixed(2) });
-      if (share < 0.7) continue;
-    } else {
-      // pulling in: the strip given up must look like the background right beside the document at
-      // the same height (a strip of the surface showing past a torn end), not like the paper
-      var cqx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4, cqy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
-      var beside = function (c0, c1) { // a band just outside the side running from corner c0 to c1
-        var ex2 = c1.x - c0.x, ey2 = c1.y - c0.y, l2 = Math.sqrt(ex2 * ex2 + ey2 * ey2) || 1, nx2 = -ey2 / l2, ny2 = ex2 / l2;
-        if ((cqx - c0.x) * nx2 + (cqy - c0.y) * ny2 > 0) { nx2 = -nx2; ny2 = -ny2; }
-        return regionColor(F, w, h, { x: c0.x + nx2 * 5, y: c0.y + ny2 * 5 }, { x: c1.x + nx2 * 5, y: c1.y + ny2 * 5 },
-          { x: c1.x + nx2 * 12, y: c1.y + ny2 * 12 }, { x: c0.x + nx2 * 12, y: c0.y + ny2 * 12 });
-      };
-      var strip = regionColor(F, w, h, pts[i], pts[(i + 1) % 4], nb, na), bA = beside(na, pts[i]), bB = beside(nb, pts[(i + 1) % 4]);
-      // the paper right inside the new end (lighting changes the paper's colour along a long receipt)
-      var depth = Math.min(Math.abs(dd), 12), inA = at2(stopT[0], dd - depth), inB = at2(stopT[1], dd - depth);
-      var paperNear = regionColor(F, w, h, na, nb, inB, inA);
-      var dP = colDist(strip[0], strip[1], strip[2], paperNear), dA = colDist(strip[0], strip[1], strip[2], bA), dB = colDist(strip[0], strip[1], strip[2], bB);
-      if (q.log) q.log.push({ side: i, dd: Math.round(dd), toPaper: +dP.toFixed(1), toBeside: [+dA.toFixed(1), +dB.toFixed(1)] });
-      if (!(Math.max(dA, dB) + 3 < dP)) continue;
-    }
-    pts[i] = na; pts[(i + 1) % 4] = nb; moved++;
-  }
-  return { pts: pts, moved: moved };
+  return { uniformity: uniformity, consistency: consSum / Math.max(1, nReal), dL: dL / Math.max(1, cnt), minStep: minStep };
 }
 
 function findQuad(lines, F, w, h, P, prior) {
@@ -1026,9 +853,6 @@ function findQuad(lines, F, w, h, P, prior) {
     q.uniformity = dt.uniformity; q.consistency = dt.consistency; q.dL = dt.dL;
     var paper = 1 + 0.12 * Math.tanh(dt.dL / 25);
     var s = q.cheap * (0.5 + 0.5 * dt.uniformity) * (0.45 + 0.55 * dt.consistency) * paper;
-    // v2.2: the shape must be one a camera can see
-    q.shape = dt.shape; q.paper = dt.paper;
-    s *= dt.shape;
     if (prior) {
       var ord = orderCorners(q.pts);
       var cd = cornerDistance(ord, prior);
@@ -1259,7 +1083,7 @@ var DEFAULTS = {
   thetaSpan: 9, minVotes: 0.07, relVotes: 0.1, maxLines: 36, nmsTheta: 5, nmsRho: 7, lineAngTol: 16,
   outMargin: 0.03, maxOppAngle: 60, minSide: 0.10, minArea: 0.05, maxArea: 0.97, minAngle: 45, minOppRatio: 0.5, centerRule: false, maxOut: 4,
   minCov: 0.3, minMeanCov: 0.55, areaPow: 0.3, keep: 24, maxVirtual: 0, virtualCov: 0.3,
-  priorGain: 0.5, minConf: 0.22, refine: true, frameEdges: false, adjustEnds: true
+  priorGain: 0.5, minConf: 0.22, refine: true, frameEdges: false, preferInner: false, innerConf: 0.85
 };
 
 function detect(rgba, sw, sh, opts) {
@@ -1275,7 +1099,6 @@ function detect(rgba, sw, sh, opts) {
     g: blur5(suppressThin(S.g, w, h, P.thinRad), w, h),
     b: blur5(suppressThin(S.b, w, h, P.thinRad), w, h)
   };
-  F.raw = { r: S.r, g: S.g, b: S.b }; // v2.2: the unsmoothed picture, for the paper/background test
   var grad = colorGradient(F.r, F.g, F.b, w, h);
   var E = findEdges(grad, w, h, P);
   var t1 = now();
@@ -1287,7 +1110,6 @@ function detect(rgba, sw, sh, opts) {
   var prior = null;
   if (opts.prior) prior = opts.prior.map(function (p) { return { x: (p.x + 0.5) / S.sx - 0.5, y: (p.y + 0.5) / S.sy - 0.5 }; });
   var Q = findQuad(lines, F, w, h, P, prior);
-  if (P.adjustEnds) Q.candidates.forEach(function (q) { if (opts.debug) q.log = []; var a = adjustEnds(q, lines, w, h, F); q.pts = a.pts; q.endsMoved = a.moved; });
   var t3 = now();
   var res = {
     found: false, corners: null, confidence: 0, sides: null,
@@ -1301,7 +1123,7 @@ function detect(rgba, sw, sh, opts) {
       lines: lines.filter(function (L) { return !L.virtual; }).map(function (L) {
         return { a: toSrc({ x: L.cx - L.dx * ext, y: L.cy - L.dy * ext }), b: toSrc({ x: L.cx + L.dx * ext, y: L.cy + L.dy * ext }), support: L.support };
       }),
-      candidates: Q.candidates.slice(0, 6).map(function (c) { return { pts: c.pts.map(toSrc), score: c.score, conf: c.conf, tj: c.tj, endCov: c.endCov, ends: c.log }; })
+      candidates: Q.candidates.slice(0, 6).map(function (c) { return { pts: c.pts.map(toSrc), score: c.score, conf: c.conf, tj: c.tj, endCov: c.endCov }; })
     };
   }
   var mid = opts.mid;
@@ -1335,10 +1157,44 @@ function detect(rgba, sw, sh, opts) {
       pts = pts.map(toSrc);
     }
     var ord = orderCorners(pts.map(function (p) { return { x: p.x, y: p.y }; }));
-    var sides = [], virtO = [];
+    var sides = [], virtO = [], gaps = [];
+    var gcx = (q.pts[0].x + q.pts[1].x + q.pts[2].x + q.pts[3].x) / 4, gcy = (q.pts[0].y + q.pts[1].y + q.pts[2].y + q.pts[3].y) / 4;
     for (var i = 0; i < 4; i++) {
       var a = ord[i].k, b = ord[(i + 1) % 4].k, si = ((a + 1) % 4 === b) ? a : b;
       sides.push(covs[si]); virtO.push(!!(q.virt && q.virt[si]));
+      // occlusion: a long stretch of the side with no edge; note whether skin sits there (a finger)
+      var Ln = lines[q.lines[si]], pA = q.pts[si], pB = q.pts[(si + 1) % 4], gp = { frac: 0, step: 1, blocked: false, stretched: false };
+      if (Ln && !Ln.virtual) {
+        var sg = sideGap(Ln, (pA.x - Ln.cx) * Ln.dx + (pA.y - Ln.cy) * Ln.dy, (pB.x - Ln.cx) * Ln.dx + (pB.y - Ln.cy) * Ln.dy);
+        gp.frac = sg.frac;
+        if (sg.frac > 0.05) {
+          // Weak but real edges still separate two different colours; an object lying across the
+          // side does not. Compare the colour step inside the gap with the rest of the side.
+          var tA = (pA.x - Ln.cx) * Ln.dx + (pA.y - Ln.cy) * Ln.dy, tB = (pB.x - Ln.cx) * Ln.dx + (pB.y - Ln.cy) * Ln.dy;
+          var half = sg.frac * Math.abs(tB - tA) / 2, nx3 = -Ln.dy, ny3 = Ln.dx;
+          var mx0 = Ln.cx + Ln.dx * sg.mid, my0 = Ln.cy + Ln.dy * sg.mid;
+          if ((gcx - mx0) * nx3 + (gcy - my0) * ny3 < 0) { nx3 = -nx3; ny3 = -ny3; }
+          var stepAt = function (t) {
+            var bx = Ln.cx + Ln.dx * t, by = Ln.cy + Ln.dy * t, d = 0;
+            for (var o2 = 3; o2 <= 5; o2 += 2) {
+              var ia = clamp(Math.round(by + ny3 * o2), 0, h - 1) * w + clamp(Math.round(bx + nx3 * o2), 0, w - 1);
+              var ib = clamp(Math.round(by - ny3 * o2), 0, h - 1) * w + clamp(Math.round(bx - nx3 * o2), 0, w - 1);
+              d += Math.abs(S.r[ia] - S.r[ib]) + Math.abs(S.g[ia] - S.g[ib]) + Math.abs(S.b[ia] - S.b[ib]);
+            }
+            return d / 6;
+          };
+          var lo = Math.min(tA, tB), hi = Math.max(tA, tB), inG = 0, nG = 0, outG = 0, nO = 0;
+          for (var tt = lo + 2; tt < hi - 2; tt += 1.5) {
+            var v3 = stepAt(tt);
+            if (Math.abs(tt - sg.mid) < half * 0.8) { inG += v3; nG++; } else { outG += v3; nO++; }
+          }
+          inG /= Math.max(1, nG); outG /= Math.max(1, nO);
+          gp.step = outG > 0 ? inG / outG : 1;
+          gp.blocked = sg.frac >= 0.2 && gp.step < 0.15;
+          gp.stretched = sg.frac >= 0.1 && gp.step < 0.08;
+        }
+      }
+      gaps.push(gp);
     }
     // glare: saturated patch clearly brighter than the rest of the page
     var G = 40, lums = [], sat = [], P4 = q.pts;
@@ -1353,14 +1209,37 @@ function detect(rgba, sw, sh, opts) {
     for (var gi = 0; gi < lums.length; gi++) if (sat[gi] >= 253 && lums[gi] >= med + 28) gl++;
     return {
       corners: ord.map(function (p) { return { x: clamp(p.x, 0, sw - 1), y: clamp(p.y, 0, sh - 1) }; }),
-      confidence: q.conf, sides: sides, virt: virtO, partial: q.nv > 0, blurPx: blurPx, glare: gl / lums.length,
+      confidence: q.conf, sides: sides, gaps: gaps, virt: virtO, partial: q.nv > 0, blurPx: blurPx, glare: gl / lums.length,
       detail: { edge: q.edge, uniformity: q.uniformity, consistency: q.consistency, area: q.area, refinedSides: refinedSides }
     };
+  }
+  // A box whose side runs across a stretch with no colour change (paper on paper) is a stretched
+  // copy of a nearby clean box: drop it when that clean box is also on the list.
+  var hasBlock = function (c) { for (var gi2 = 0; gi2 < 4; gi2++) if (c.gaps[gi2].stretched) return true; return false; };
+  for (var di = list.length - 1; di >= 0; di--) {
+    if (!hasBlock(list[di])) continue;
+    var gd = quadGeom(list[di].corners);
+    for (var dj = 0; dj < list.length; dj++) {
+      if (dj === di || hasBlock(list[dj])) continue;
+      var gj = quadGeom(list[dj].corners);
+      if (Math.hypot(gd.cx - gj.cx, gd.cy - gj.cy) < 0.15 * Math.max(gd.diag, gj.diag)) { list.splice(di, 1); break; }
+    }
+  }
+  // Receipt on a sheet of paper or a book: when a box sits inside the best one with almost as
+  // much evidence, the inner one is the thing being photographed.
+  if (P.preferInner && list.length > 1) {
+    var o0 = list[0], og = quadGeom(o0.corners);
+    for (var pi = 1; pi < list.length; pi++) {
+      var ci2 = list[pi];
+      if (ci2.confidence >= P.innerConf * o0.confidence && quadGeom(ci2.corners).area >= 0.08 * og.area && quadContains(o0.corners, ci2.corners)) {
+        list.splice(pi, 1); list.unshift(ci2); break;
+      }
+    }
   }
   res.candidates = list;
   if (list.length) {
     res.found = true; res.corners = list[0].corners; res.confidence = list[0].confidence; res.sides = list[0].sides;
-    res.detail = list[0].detail; res.blurPx = list[0].blurPx; res.glare = list[0].glare;
+    res.detail = list[0].detail; res.blurPx = list[0].blurPx; res.glare = list[0].glare; res.gaps = list[0].gaps;
   }
   var t4 = now();
   res.timing.refine = t4 - t3; res.timing.total = t4 - t0;
@@ -1809,6 +1688,31 @@ function pointInQuad(c, x, y) {
   }
   return pos === 0 || neg === 0;
 }
+// The on-screen guide frame for a target shape (width / height), and the slightly larger region
+// that detection looks at, so things outside the frame cannot be picked.
+function guideRect(w, h, aspect, margin) {
+  var fh = 0.9 * h, fw = fh * aspect;
+  if (fw > 0.9 * w) { fw = 0.9 * w; fh = fw / aspect; }
+  var fx = (w - fw) / 2, fy = (h - fh) / 2, m = margin == null ? 0.06 : margin;
+  var cx = Math.max(0, Math.floor(fx - m * fw)), cy = Math.max(0, Math.floor(fy - m * fh));
+  var cx2 = Math.min(w, Math.ceil(fx + fw + m * fw)), cy2 = Math.min(h, Math.ceil(fy + fh + m * fh));
+  return { frame: { x: fx, y: fy, w: fw, h: fh }, crop: { x: cx, y: cy, w: cx2 - cx, h: cy2 - cy } };
+}
+function cropRGBA(data, w, h, r) {
+  var out = new Uint8ClampedArray(r.w * r.h * 4);
+  for (var y = 0; y < r.h; y++) out.set(data.subarray(((r.y + y) * w + r.x) * 4, ((r.y + y) * w + r.x + r.w) * 4), y * r.w * 4);
+  return out;
+}
+
+// How far a quad is from what a flat rectangle can look like in a photo: the angle between the
+// two opposite sides of each pair, added up (degrees). A camera tilt mostly makes one pair converge.
+function quadIrregularity(c) {
+  var ang = function (p, q) { return Math.atan2(q.y - p.y, q.x - p.x); };
+  var diff = function (a, b) { var d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d) * 180 / Math.PI; };
+  var p1 = diff(ang(c[0], c[1]), ang(c[3], c[2])), p2 = diff(ang(c[1], c[2]), ang(c[0], c[3]));
+  return { sum: p1 + p2, min: Math.min(p1, p2), max: Math.max(p1, p2) };
+}
+
 function quadContains(outer, inner) {
   for (var i = 0; i < 4; i++) if (!pointInQuad(outer, inner[i].x, inner[i].y)) return false;
   return true;
@@ -1818,12 +1722,19 @@ function quadContains(outer, inner) {
 function assess(c, fw, fh, info) {
   info = info || {};
   var g = quadGeom(c), ang = quadAngles(c), i;
-  var areaFrac = g.area / (fw * fh), minA = Math.min.apply(null, ang), maxA = Math.max.apply(null, ang);
-  var mxb = 0.006 * fw, myb = 0.006 * fh, inside = true, vs = info.long ? virtualSides(c, fw, fh) : [false, false, false, false];
+  var noun = info.noun || '文档', gd = info.guide;
+  var areaFrac = g.area / (gd ? gd.w * gd.h : fw * fh), minA = Math.min.apply(null, ang), maxA = Math.max.apply(null, ang);
+  var rg = info.region || { x: 0, y: 0, w: fw, h: fh };
+  var mxb = 0.006 * rg.w, myb = 0.006 * rg.h, inside = true, vs = info.long ? virtualSides(c, fw, fh) : [false, false, false, false];
   for (i = 0; i < 4; i++) {
     if (vs[i] || vs[(i + 3) % 4]) continue; // a receipt section is meant to run out of frame there
-    if (c[i].x < mxb || c[i].y < myb || c[i].x > fw - 1 - mxb || c[i].y > fh - 1 - myb) inside = false;
+    if (c[i].x < rg.x + mxb || c[i].y < rg.y + myb || c[i].x > rg.x + rg.w - 1 - mxb || c[i].y > rg.y + rg.h - 1 - myb) inside = false;
   }
+  // something lying across a side, and boxes that no flat sheet could look like (usually several
+  // receipts or sheets taken as one)
+  var blocked = false, irr = quadIrregularity(c);
+  if (info.gaps) for (i = 0; i < 4; i++) if (info.gaps[i] && info.gaps[i].blocked && !vs[i]) blocked = true;
+  var irregular = !info.long && irr.sum > 24;
   var sideways = false, widthFrac = 1;
   if (info.long) {
     var sl = [];
@@ -1837,17 +1748,19 @@ function assess(c, fw, fh, info) {
   var sharp = info.blurPx == null ? true : info.blurPx <= blurLimit;
   var glare = (info.glare || 0) >= 0.02;
   var hints = [];
-  if (!inside) hints.push('文档不完整');
+  if (!inside) hints.push(info.region ? '请把' + noun + '整个放进框里' : noun + '不完整');
+  if (blocked) hints.push(noun + '被挡住了，请移开遮挡物');
+  if (irregular) hints.push('一次只拍一张，把其他东西移开');
   if (info.long) {
     if (sideways) hints.push('请把票据竖着放');
     if (widthFrac < 0.3) hints.push('请靠近一点');
   } else if (areaFrac < 0.25) hints.push('请靠近一点');
-  if (perspective !== 'light') hints.push('请正对文档');
+  if (perspective !== 'light' && !irregular) hints.push('请正对' + noun);
   if (info.stable === false || !sharp) hints.push('请拿稳');
   if (glare) hints.push('有反光，请调整角度');
   return {
     ready: hints.length === 0, hint: hints[0] || null, hints: hints,
-    checks: { inside: inside, areaFrac: areaFrac, widthFrac: widthFrac, sideways: sideways, virt: vs, perspective: perspective, minAngle: minA, maxAngle: maxA, sharp: sharp, blurPx: info.blurPx, glare: glare, glareFrac: info.glare || 0 }
+    checks: { inside: inside, blocked: blocked, irregular: irregular, irrSum: irr.sum, areaFrac: areaFrac, widthFrac: widthFrac, sideways: sideways, virt: vs, perspective: perspective, minAngle: minA, maxAngle: maxA, sharp: sharp, blurPx: info.blurPx, glare: glare, glareFrac: info.glare || 0 }
   };
 }
 
@@ -2018,7 +1931,7 @@ Tracker.prototype.verify = function (corners, t, fw, fh, info) {
   while (L.hist.length > 40) L.hist.shift();
   var g = quadGeom(al);
   L.raw = al; L.move = mv; L.cx = g.cx; L.cy = g.cy; L.area = g.area; L.miss = 0; L.lastSeen = t; L.matched = true;
-  L.cand = { corners: al, confidence: L.conf, sides: L.cand.sides, glare: L.cand.glare,
+  L.cand = { corners: al, confidence: L.conf, sides: L.cand.sides, gaps: L.cand.gaps, glare: L.cand.glare,
     blurPx: (info && info.blurPx != null) ? info.blurPx : L.cand.blurPx };
   if (mv <= p.stableMove * fw) { this.stableCount++; if (this.stableSince === null) this.stableSince = t; }
   else { this.stableCount = 0; this.stableSince = null; }
@@ -2193,11 +2106,7 @@ function virtualSides(c, fw, fh) {
 function receiptStrip(src, sw, sh, c, W, cubic, maxPx) {
   var d = function (p, q) { return Math.hypot(p.x - q.x, p.y - q.y); };
   var vs = virtualSides(c, sw, sh), L = [d(c[0], c[1]), d(c[1], c[2]), d(c[2], c[3]), d(c[3], c[0])];
-  // Sections are shot upright: the receipt runs top to bottom in the picture, so its width is the pair of
-  // sides that lies closer to horizontal. (Comparing lengths turned short sections, such as the tail end,
-  // by 90 degrees, and a receipt cut by the left and right picture edges was taken as lying sideways.)
-  var hz = function (p, q) { return Math.abs(q.x - p.x) / (Math.hypot(q.x - p.x, q.y - p.y) || 1); };
-  var widthIsTop = (vs[0] || vs[2]) ? true : (hz(c[0], c[1]) + hz(c[3], c[2])) >= (hz(c[1], c[2]) + hz(c[0], c[3]));
+  var widthIsTop = (vs[0] || vs[2]) ? true : (vs[1] || vs[3]) ? false : (L[0] + L[2] <= L[1] + L[3]);
   var cc = widthIsTop ? c : [c[3], c[0], c[1], c[2]];
   var vr = widthIsTop ? vs : [vs[3], vs[0], vs[1], vs[2]];
   var widthPx = widthIsTop ? (L[0] + L[2]) / 2 : (L[1] + L[3]) / 2;
@@ -2215,14 +2124,10 @@ function receiptStrip(src, sw, sh, c, W, cubic, maxPx) {
     if (vr[0]) { var kt = Math.min(proj(cc[0]), proj(cc[1])); cc[0] = cut(cc[3], cc[0], kt); cc[1] = cut(cc[2], cc[1], kt); }
     if (vr[2]) { var kb = Math.max(proj(cc[3]), proj(cc[2])); cc[3] = cut(cc[0], cc[3], kb); cc[2] = cut(cc[1], cc[2], kb); }
   }
+  if (!W) W = clamp(Math.round(widthPx), 600, 1400);
   var ratio = estimateAspect(cc, sw, sh);
-  // The first section sets the width for all of them. Keep it within the pixel budget by narrowing it,
-  // never by squashing the height: a squashed section no longer lines up with its neighbours.
-  if (!W) {
-    W = clamp(Math.round(widthPx), 600, 1400);
-    if (maxPx) W = Math.max(400, Math.min(W, Math.floor(Math.sqrt(maxPx * ratio))));
-  }
   var H = Math.max(16, Math.round(W / ratio));
+  if (maxPx && W * H > maxPx) H = Math.floor(maxPx / W);
   return { data: warp(src, sw, sh, cc, W, H, cubic), w: W, h: H, widthPx: widthPx, quad: cc, hasTop: !vr[0], hasBottom: !vr[2], sideways: !widthIsTop };
 }
 
@@ -2309,19 +2214,13 @@ function matchSeam(A, B, opt) {
   var A1 = opt.A1 || highPass(shrinkGray(A.data, A.w, A.h, levels[0]));
   var B1r = highPass(shrinkGray(B.data, B.w, B.h, levels[0]));
   var scales = opt.fixedScale ? [1] : [0.95, 0.975, 1, 1.025, 1.05], minOv = 8, best = null, all = [];
-  // opt.expect: the section was shot with the overlay guide, so the overlap is roughly known
-  // ({lo, hi, mid} as fractions of A's height). Search only that window and favour offsets near mid,
-  // so a look-alike printed line far from where the person lined up cannot win.
-  var ex = opt.expect;
   for (var si = 0; si < scales.length; si++) {
     var s = scales[si], B1 = scaleRowsG(B1r, s);
     var lo = opt.forwardOnly ? 0 : -(B1.h - minOv), hi = A1.h - minOv;
-    if (ex) { lo = Math.max(lo, Math.floor(A1.h * (1 - ex.hi))); hi = Math.min(hi, Math.ceil(A1.h * (1 - ex.lo))); }
     for (var dx = -1; dx <= 1; dx++) {
       for (var y0 = lo; y0 <= hi; y0++) {
         var r = nccAt(A1, B1, y0, dx, minOv, 1, 2);
         if (!r) continue;
-        if (ex) r.score *= 1 - 0.2 * Math.min(1, Math.abs((A1.h - y0) / A1.h - ex.mid) / 0.4);
         r.y0 = y0; r.dx = dx; r.s = s; r.bh = B1.h;
         all.push(r);
         if (!best || r.score > best.score) best = r;
@@ -2368,17 +2267,10 @@ function matchSeam(A, B, opt) {
 }
 
 // Place the sections one after another using the seams (computed here unless supplied).
-function stitchLayout(strips, seams, expects) {
+function stitchLayout(strips, seams) {
   var P = [{ img: strips[0], y: 0, x: 0, K: 0, gain: [1, 1, 1] }], out = [];
   for (var k = 1; k < strips.length; k++) {
-    // Sections are shot top to bottom, so section k never starts above section k-1. Letting the search
-    // place it higher let look-alike printed lines win, and the later section then covered the top.
-    var A = P[k - 1].img, ex = expects && expects[k - 1], m = seams && seams[k - 1];
-    if (!m) {
-      m = matchSeam(A, strips[k], { forwardOnly: true, expect: ex });
-      // nothing inside the guided window (e.g. the same spot shot twice): search the whole range after all
-      if (ex && !m.ok) { var m2 = matchSeam(A, strips[k], { forwardOnly: true }); if (m2.ok) m = m2; }
-    }
+    var A = P[k - 1].img, m = (seams && seams[k - 1]) || matchSeam(A, strips[k]);
     var usable = !!m.ok;
     var B = usable ? scaleRowsRGBA(strips[k], m.s) : strips[k];
     var y = usable ? P[k - 1].y + m.y0 : P[k - 1].y + A.h, x = usable ? P[k - 1].x + m.dx : P[k - 1].x;
@@ -2558,11 +2450,9 @@ var api = {
   detect: detect, warp: warp, enhance: enhance, outputSize: outputSize, estimateAspect: estimateAspect,
   homography: homography, orderCorners: orderCorners, cornerDistance: cornerDistance,
   makeScene: makeScene, SCENES: SCENES, DEFAULTS: DEFAULTS,
-  assess: assess, Tracker: Tracker, removeFingers: removeFingers, quadGeom: quadGeom, verifyQuad: verifyQuad,
+  assess: assess, Tracker: Tracker, removeFingers: removeFingers, quadGeom: quadGeom, verifyQuad: verifyQuad, guideRect: guideRect, cropRGBA: cropRGBA, quadIrregularity: quadIrregularity, quadContains: quadContains,
   virtualSides: virtualSides, receiptStrip: receiptStrip, matchSeam: matchSeam, stitchLayout: stitchLayout, composeStrips: composeStrips,
-  highPass: highPass, shrinkGray: shrinkGray, makeReceipt: makeReceipt, makeReceiptView: makeReceiptView, mul3: mul3, inv3: inv3,
-  // for the offline accuracy benchmark
-  _internals: { downscaleRGBA: downscaleRGBA, suppressThin: suppressThin, blur5: blur5, scoreQuadDetail: scoreQuadDetail, DEFAULTS: DEFAULTS }
+  highPass: highPass, shrinkGray: shrinkGray, makeReceipt: makeReceipt, makeReceiptView: makeReceiptView, mul3: mul3, inv3: inv3
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.DocEdge = api;
@@ -2588,7 +2478,10 @@ var live = { stream: null, raf: 0, tracker: new D.Tracker(), last: 0, fps: 0, si
 var FULL_EVERY = 400; // ms: even while verification keeps passing, run a full detection this often
 var STRICT = { centerRule: true, minArea: 0.15, maxArea: 0.95 };
 var LONG_DET = { frameEdges: true, minSide: 0.06, minArea: 0.03 };
-var LONG = { segs: [], segW: 0, layout: null, cache: [], nextId: 0, cur: null, busy: 0, shots: [] };
+var TARGET = { receipt: { noun: '票据', aspect: 0.5 }, doc: { noun: '文档', aspect: 0.72 } };
+function noun() { return S.long ? '票据' : TARGET[$('target').value].noun; }
+function guideOn() { return $('guideOn').checked && !S.long; }
+var LONG = { segs: [], segW: 0, layout: null, cache: [], nextId: 0, cur: null, lastCap: null, busy: 0 };
 function detOpts(o) { if (S.long) for (var k in LONG_DET) o[k] = LONG_DET[k]; return o; }
 var QUAD = '#FF3D9A', LINE = '#38C6E8';
 
@@ -2598,42 +2491,12 @@ function setStatus(text, warn) {
 
 /* ---------- layout and drawing ---------- */
 
-// Phones (or a narrow window) get the live camera full screen.
-function wantFullcam() { return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 900; }
-function isFullcam() { return document.body.classList.contains('fullcam'); }
-function setFullcam(on) {
-  document.body.classList.toggle('fullcam', !!on);
-  if (on) updateBarH();
-  else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
-}
-// The camera area ends at the control bar's top edge. The bar grows when thumbnails appear or its
-// buttons wrap, so re-measure it and refit the picture whenever its height changes.
-var barH = 0;
-function updateBarH() {
-  if (!isFullcam()) return;
-  var h = $('livebar').offsetHeight;
-  document.documentElement.style.setProperty('--barH', h + 'px');
-  if (h !== barH) { barH = h; if (S.mode === 'live') { fitView(); render(); } }
-}
-
 function fitView() {
   if (!S.sw) return;
-  var w, h;
-  if (isFullcam()) {
-    // Fill the space above the control bar with the whole camera picture. Never let it reach under the
-    // bar: when the picture is a little wider than that space it may be scaled up to fill the height,
-    // cropping a few percent off the sides, but it is never cropped at the top or bottom.
-    var padT = parseFloat(getComputedStyle(bed).paddingTop) || 0;
-    var aw = window.innerWidth, ah = window.innerHeight - padT - $('livebar').offsetHeight;
-    var sc = Math.min(aw / S.sw, ah / S.sh), fillH = ah / S.sh;
-    if (aw / S.sw < fillH && sc / fillH > 0.9) sc = fillH;
-    w = S.sw * sc; h = S.sh * sc;
-  } else {
-    var availW = bed.clientWidth - 36;
-    var maxH = Math.max(240, Math.min(window.innerHeight * 0.62, 680));
-    w = availW; h = w * S.sh / S.sw;
-    if (h > maxH) { h = maxH; w = h * S.sw / S.sh; }
-  }
+  var availW = bed.clientWidth - 36;
+  var maxH = Math.max(240, Math.min(window.innerHeight * 0.62, 680));
+  var w = availW, h = w * S.sh / S.sw;
+  if (h > maxH) { h = maxH; w = h * S.sw / S.sh; }
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   view.style.width = Math.round(w) + 'px'; view.style.height = Math.round(h) + 'px';
   view.width = Math.round(w * dpr); view.height = Math.round(h * dpr);
@@ -2646,8 +2509,19 @@ function render() {
   vctx.imageSmoothingEnabled = true;
   if (S.mode === 'live' && !live.sim) vctx.clearRect(0, 0, W, H); // the camera picture is the <video> underneath
   else if (S.mode === 'live') vctx.drawImage(live.sim.frame, 0, 0, W, H);
-  else if (S.mode === 'stitched') { vctx.fillStyle = '#0F1526'; vctx.fillRect(0, 0, W, H); vctx.drawImage(out, 0, 0, W, H); return; }
   else vctx.drawImage(srcCanvas, 0, 0, W, H);
+  if (S.mode === 'live' && guideOn() && S.sw) { // guide frame: dim outside, corner brackets
+    var gr = D.guideRect(S.sw, S.sh, TARGET[$('target').value].aspect).frame;
+    var gx = gr.x * k, gy = gr.y * k, gw = gr.w * k, gh = gr.h * k, bl = Math.min(gw, gh) * 0.12;
+    vctx.fillStyle = 'rgba(8, 12, 28, 0.35)';
+    vctx.beginPath(); vctx.rect(0, 0, W, H); vctx.rect(gx, gy, gw, gh); vctx.fill('evenodd');
+    vctx.strokeStyle = S.ready ? '#1FD69A' : 'rgba(255,255,255,0.95)'; vctx.lineWidth = 4 * px; vctx.lineCap = 'round';
+    vctx.beginPath();
+    [[gx, gy, 1, 1], [gx + gw, gy, -1, 1], [gx + gw, gy + gh, -1, -1], [gx, gy + gh, 1, -1]].forEach(function (q) {
+      vctx.moveTo(q[0] + q[2] * bl, q[1]); vctx.lineTo(q[0], q[1]); vctx.lineTo(q[0], q[1] + q[3] * bl);
+    });
+    vctx.stroke(); vctx.lineCap = 'butt';
+  }
   var dbg = S.det && S.det.debug;
   if (S.showEdges && dbg && S.mode === 'image') {
     vctx.imageSmoothingEnabled = false;
@@ -2774,14 +2648,24 @@ function updateReadout() {
 function stillAssess() {
   var det = S.det;
   if (!S.cur || !S.corners) return;
-  S.cur.assess = D.assess(S.corners, S.sw, S.sh, { blurPx: det.blurPx, glare: det.glare, longSide: S.refLong, long: S.long });
+  S.cur.assess = D.assess(S.corners, S.sw, S.sh, { blurPx: det.blurPx, glare: det.glare, longSide: S.refLong, long: S.long, noun: noun(), gaps: S.manual ? null : det.gaps });
+}
+// Problems the user should fix in the real world rather than live with in the result.
+function stillWarn() {
+  var a = S.cur && S.cur.assess;
+  if (!a || S.manual) return;
+  var c = a.checks, msg = null;
+  if (c.blocked) msg = noun() + '的边缘被挡住了一段。移开遮挡物重拍，结果会更完整。';
+  else if (c.irregular) msg = '框出来的形状不像一张平放的' + noun() + '，可能把几张当成了一张。一次只放一张再拍，或拖动四个角校正。';
+  else if (!c.inside) msg = noun() + '有一部分在画面外，请重拍完整的' + noun() + '。';
+  if (msg) setStatus(msg, true);
 }
 
 function updateResult() {
   var box = $('result');
   if (S.long) {
-    var ci = segIndex(LONG.cur);
-    if (ci >= 0 && S.mode === 'image' && S.src && S.corners && !sameCorners(S.corners, LONG.segs[ci].corners)) rebuildSeg(ci);
+    var last = LONG.segs[LONG.segs.length - 1];
+    if (last && LONG.cur === last.id && S.mode === 'image' && S.src && S.corners && !sameCorners(S.corners, last.corners)) rebuildLast();
     showLongResult();
     return;
   }
@@ -2811,7 +2695,7 @@ function buildEdgeOverlay(dbg) {
 }
 
 function detectStill() {
-  var opts = detOpts({ debug: true });
+  var opts = detOpts({ debug: true, preferInner: !S.long });
   S.refLong = Math.max(S.sw, S.sh);
   if (Math.max(S.sw, S.sh) > 1400) {
     S.refLong = 1100;
@@ -2826,21 +2710,17 @@ function detectStill() {
   buildEdgeOverlay(det.debug);
   if (S.forceCorners) {
     S.corners = S.forceCorners; S.forceCorners = null;
-    setStatus('这是第 ' + (segIndex(LONG.cur) + 1) + ' 段。拖动四个角微调，拼接结果会跟着更新。');
+    setStatus('这是最后拍的一段。可以拖动四个角微调这一段。');
   } else if (det.found) {
     S.corners = det.corners.map(function (p) { return { x: p.x, y: p.y }; });
-    setStatus(S.long ? '找到了票据边框。可以拖动四个角微调。' : '找到了文档边框。可以拖动四个角微调。');
+    setStatus('找到了' + noun() + '边框。可以拖动四个角微调。');
   } else {
     var mx2 = S.sw * 0.12, my2 = S.sh * 0.12;
     S.corners = [{ x: mx2, y: my2 }, { x: S.sw - mx2, y: my2 }, { x: S.sw - mx2, y: S.sh - my2 }, { x: mx2, y: S.sh - my2 }];
     setStatus('没有找到可靠的四边。拖动四个角手动框出文档。', true);
   }
-  if (det.found) stillAssess();
-  if (S.long && S.newImage) {
-    S.newImage = false;
-    var sg = pushSegment(S.src.data, S.sw, S.sh, S.corners);
-    sg.srcRef = S.srcRef; sg.scale = S.srcScale; sg.detFound = det.found;
-  }
+  if (det.found) { stillAssess(); if (!S.forceCorners) stillWarn(); }
+  if (S.long && S.newImage) { S.newImage = false; pushSegment(S.src.data, S.sw, S.sh, S.corners); }
   render(); updateReadout(); updateResult();
 }
 
@@ -2851,9 +2731,6 @@ function loadStill(drawable, w, h, truth, opt) {
   S.newImage = !(opt && opt.noSegment);
   S.forceCorners = opt && opt.corners ? opt.corners.map(function (p) { return { x: p.x * s, y: p.y * s }; }) : null;
   if (opt && opt.segId) LONG.cur = opt.segId;
-  // remember where the picture came from, so a long-receipt section can be reopened and adjusted later
-  S.srcScale = s;
-  S.srcRef = opt && opt.blob ? { blob: opt.blob } : (drawable instanceof HTMLCanvasElement ? { canvas: drawable } : null);
   S.sw = srcCanvas.width = Math.round(w * s); S.sh = srcCanvas.height = Math.round(h * s);
   sctx.drawImage(drawable, 0, 0, S.sw, S.sh);
   S.src = sctx.getImageData(0, 0, S.sw, S.sh);
@@ -2864,33 +2741,27 @@ function loadStill(drawable, w, h, truth, opt) {
   detectStill();
 }
 
-// Decode a photo file / blob. Resolves { img, w, h, close }.
-function decodeBlob(blob) {
-  var viaImg = function () {
-    return new Promise(function (ok, fail) {
-      var u = URL.createObjectURL(blob), img = new Image();
-      img.onload = function () { ok({ img: img, w: img.naturalWidth, h: img.naturalHeight, close: function () { URL.revokeObjectURL(u); } }); };
-      img.onerror = function () { URL.revokeObjectURL(u); fail(new Error('decode')); };
-      img.src = u;
-    });
-  };
-  if (!window.createImageBitmap) return viaImg();
-  return createImageBitmap(blob, { imageOrientation: 'from-image' }).then(function (bmp) {
-    return { img: bmp, w: bmp.width, h: bmp.height, close: function () { if (bmp.close) bmp.close(); } };
-  }).catch(viaImg);
-}
-
 function loadFile(file, done) {
   if (!file) return;
   setStatus('正在读取图片…');
-  decodeBlob(file).then(function (d) {
-    loadStill(d.img, d.w, d.h, null, { blob: file });
-    d.close();
-    if (done) done();
-  }).catch(function () {
-    setStatus('这个文件读不出来。换一张 JPG 或 PNG 图片再试。', true);
-    if (done) done();
-  });
+  var viaImg = function () {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () { loadStill(img, img.naturalWidth, img.naturalHeight, null); if (done) done(); };
+      img.onerror = function () { setStatus('这个文件读不出来。换一张 JPG 或 PNG 图片再试。', true); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { setStatus('这个文件读不出来。换一张 JPG 或 PNG 图片再试。', true); };
+    fr.readAsDataURL(file);
+  };
+  if (window.createImageBitmap) {
+    createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+      loadStill(bmp, bmp.width, bmp.height, null);
+      if (bmp.close) bmp.close();
+      if (done) done();
+    }).catch(viaImg);
+  } else viaImg();
 }
 
 function loadSample(kind) {
@@ -2920,7 +2791,7 @@ function loadReceiptSample(seed) {
     for (var v = half; ; v += step) { if (v >= rec.h - half) { vcs.push(rec.h - half); break; } vcs.push(v); }
     var bg = hard ? 'grey' : ['wood', 'dark', 'grey'][seed % 3], k = 0;
     var next = function () {
-      if (k >= vcs.length) { S.wantStitched = true; showLongResult(); setStatus('已载入 ' + vcs.length + ' 段测试画面并完成拼接，上面是整张拼接图。'); return; }
+      if (k >= vcs.length) { setStatus('已载入 ' + vcs.length + ' 段测试画面并完成拼接。'); return; }
       var r = function (n) { return Math.sin(seed * 97 + k * 13 + n) * 0.5; };
       var vw = D.makeReceiptView(rec, { W: W, H: H, widthFrac: wf * (1 + 0.04 * r(1)), vc: vcs[k] / rec.h, rot: 0.08 * r(2), px: 0.08 * r(3), py: 0.1 * r(4), dx: 30 * r(5), bg: bg, seed: seed * 10 + k });
       var c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -2952,40 +2823,18 @@ function makeSeg(data, w, h, corners) {
 }
 function pushSegment(data, w, h, corners) {
   var seg = makeSeg(data, w, h, corners);
-  seg.guided = !!LONG.nextGuided; LONG.nextGuided = false;
   LONG.segs.push(seg); LONG.cur = seg.id;
   scheduleStitch();
   return seg;
 }
-function segIndex(id) {
-  for (var i = 0; i < LONG.segs.length; i++) if (LONG.segs[i].id === id) return i;
-  return -1;
-}
-// Re-rectify section i from the picture on screen (its corners were adjusted or re-detected).
-function rebuildSeg(i) {
-  var old = LONG.segs[i];
-  if (LONG.segs.length === 1) LONG.segW = 0;
+function rebuildLast() {
+  var n = LONG.segs.length;
+  if (n === 1) LONG.segW = 0;
   var seg = makeSeg(S.src.data, S.sw, S.sh, S.corners);
-  seg.id = old.id; seg.srcRef = old.srcRef; seg.scale = old.scale; seg.detFound = old.detFound; seg.guided = old.guided; seg.adjusted = true;
-  LONG.segs[i] = seg;
-  if (i > 0) LONG.cache[i - 1] = null;
-  LONG.cache[i] = null;
+  seg.id = LONG.segs[n - 1].id;
+  LONG.segs[n - 1] = seg;
+  LONG.cache.length = Math.max(0, n - 2);
   scheduleStitch();
-}
-// Reopen section i in the main view so its four corners can be adjusted.
-function editSeg(i) {
-  var sg = LONG.segs[i];
-  if (!sg || !sg.srcRef) return;
-  var oc = sg.corners.map(function (p) { return { x: p.x / sg.scale, y: p.y / sg.scale }; });
-  var open = function (img, w, h, blob) {
-    loadStill(img, w, h, null, { noSegment: true, corners: oc, segId: sg.id, blob: blob });
-    if (!sg.detFound && !sg.adjusted) setStatus('第 ' + (i + 1) + ' 段没自动找到票据边框，现在是默认框。拖动四个角框出票据。', true);
-    renderSegList();
-  };
-  if (sg.srcRef.canvas) { open(sg.srcRef.canvas, sg.srcRef.canvas.width, sg.srcRef.canvas.height); return; }
-  setStatus('正在打开第 ' + (i + 1) + ' 段…');
-  decodeBlob(sg.srcRef.blob).then(function (d) { open(d.img, d.w, d.h, sg.srcRef.blob); d.close(); })
-    .catch(function () { setStatus('第 ' + (i + 1) + ' 段的照片读不出来了。', true); });
 }
 function scheduleStitch() {
   LONG.busy++;
@@ -3004,14 +2853,12 @@ function restitch() {
     var c = LONG.cache[k - 1];
     raws.push(c && c.a === segs[k - 1].id && c.b === segs[k].id ? c.m : null);
   }
-  // sections shot with the overlay guide overlap the previous one by about a quarter of the frame
-  var expects = segs.slice(1).map(function (s) { return s.guided ? { lo: 0.06, hi: 0.85, mid: 0.25 } : null; });
-  LONG.layout = D.stitchLayout(segs.map(function (s) { return s.strip; }), raws, expects);
+  LONG.layout = D.stitchLayout(segs.map(function (s) { return s.strip; }), raws);
   LONG.cache = LONG.layout.seams.map(function (sm, i) { return { a: segs[i].id, b: segs[i + 1].id, m: sm.raw }; });
   LONG.layoutN = segs.length;
 }
 function clearSegments() {
-  LONG.segs = []; LONG.segW = 0; LONG.layout = null; LONG.cache = []; LONG.cur = null; LONG.layoutN = 0;
+  LONG.segs = []; LONG.segW = 0; LONG.layout = null; LONG.cache = []; LONG.cur = null; LONG.lastCap = null; LONG.layoutN = 0;
   renderSegList();
 }
 function layoutDims() {
@@ -3025,7 +2872,6 @@ function showLongResult() {
   if (!LONG.segs.length) {
     box.classList.remove('on'); $('saveOut').hidden = true; $('saveMsg').hidden = true;
     $('outMeta').textContent = '长票据模式：依次拍票据的各段，拼接结果显示在这里。';
-    if (S.mode === 'stitched') leaveStitched();
     return;
   }
   if (!LONG.layout || LONG.layoutN !== LONG.segs.length) { $('outMeta').textContent = '正在拼接…'; return; }
@@ -3039,47 +2885,23 @@ function showLongResult() {
   var nf = 0; LONG.segs.forEach(function (s) { if (s.clean) nf += s.clean.fingers.count; });
   $('outMeta').textContent = '共 ' + LONG.segs.length + ' 段。保存时输出 ' + Math.round(d.w * cap) + ' × ' + Math.round(d.h * cap) + ' 像素' +
     (cap < 1 ? '（超过 1600 万像素，按比例缩小）' : '') + '。' + (S.rmFingers && nf ? '抹掉了 ' + nf + ' 处手指。' : '');
-  if (S.mode === 'stitched' || S.wantStitched) { S.wantStitched = false; showStitched(); }
-  renderSegList();
-}
-// The top viewer shows the whole stitched receipt (read-only); 「调整」 on a section switches back to that photo.
-function showStitched() {
-  if (!LONG.layout || !out.width) return;
-  S.mode = 'stitched'; S.corners = null; S.drag = -1;
-  S.sw = out.width; S.sh = out.height;
-  $('empty').hidden = true; view.hidden = false;
-  fitView(); render();
-  $('redetect').hidden = true;
-}
-function leaveStitched() {
-  if (S.src) { S.mode = 'image'; fitSrc(); }
-  else { S.mode = 'empty'; view.hidden = true; $('empty').hidden = false; }
 }
 function renderSegList() {
   var ul = $('segList'), segs = LONG.segs, L = LONG.layout && LONG.layoutN === segs.length ? LONG.layout : null;
   ul.textContent = '';
   segs.forEach(function (s, i) {
-    var li = document.createElement('li'), t = '第 ' + (i + 1) + ' 段', bad = false;
+    var li = document.createElement('li'), t = '第 ' + (i + 1) + ' 段';
     var tags = [];
     if (s.hasTop) tags.push('含票据顶部');
     if (s.hasBottom) tags.push('看起来是票据底部');
-    if (s.adjusted) tags.push('已手动调整');
     if (tags.length) t += '（' + tags.join('，') + '）';
-    if (s.detFound === false && !s.adjusted) { t += '：没自动找到边框，用的是默认框，请点「调整」'; bad = true; }
     if (i > 0) {
       var sm = L ? L.seams[i - 1] : null;
       if (!sm) t += '：正在和上一段对齐…';
       else if (sm.ok) t += '：和上一段对齐良好，重叠约 ' + pct(Math.min(1, sm.raw.ov / L.placed[i].img.h));
-      else { t += '：和上一段对不上，可能重叠太少、边框不准或不是相邻部分。'; bad = true; }
+      else { t += '：和上一段对不上，可能重叠太少或不是相邻部分。建议撤销后重拍这一段。'; li.className = 'bad'; }
     }
-    li.className = (bad ? 'bad' : '') + (s.id === LONG.cur && S.mode === 'image' ? ' cur' : '');
-    li.appendChild(document.createTextNode(t));
-    if (s.srcRef) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn mini'; b.textContent = s.id === LONG.cur && S.mode === 'image' ? '正在调整' : '调整';
-      b.addEventListener('click', function () { editSeg(i); });
-      li.appendChild(b);
-    }
+    li.textContent = t;
     ul.appendChild(li);
   });
   var info = '还没有分段。';
@@ -3091,20 +2913,12 @@ function renderSegList() {
   }
   $('segInfo').textContent = info;
   $('segUndo').disabled = !segs.length; $('segClear').disabled = !segs.length;
-  $('segAll').hidden = !(segs.length > 1 && LONG.layout && S.mode === 'image');
 }
 function setLong(on) {
   S.long = on;
   clearSegments();
   $('longBlock').hidden = !on; $('longHint').hidden = !on;
   if (!on) $('result').classList.remove('long');
-  LONG.shots = []; updateLiveBar();
-  if (S.mode === 'live') { stopLive(false); return; }
-  if (S.mode === 'stitched') {
-    S.mode = S.src ? 'image' : 'empty';
-    if (S.src) { S.sw = srcCanvas.width; S.sh = srcCanvas.height; fitView(); }
-    else { view.hidden = true; $('empty').hidden = false; }
-  }
   if (S.mode === 'image' && S.src) { S.newImage = on; detectStill(); }
   else updateResult();
 }
@@ -3162,34 +2976,31 @@ function enterLive() {
   $('empty').hidden = true; view.hidden = false;
   $('livebar').classList.add('on'); $('result').classList.remove('on');
   view.parentNode.classList.toggle('cam', !live.sim);
-  live.flashUntil = 0; live.lastShot = 0; live.shooting = false; $('saveOut').hidden = true; $('saveMsg').hidden = true;
-  if (S.long) { LONG.shots = []; clearSegments(); showLongResult(); }
-  setFullcam(wantFullcam());
-  renderShots(); updateLiveBar();
-  fitView();
-  setGuide(S.long ? '第 1 段：先拍票据顶部' : '把文档放进画面中央', 0, '');
+  $('stopLive').textContent = S.long ? '完成，查看拼接结果' : '停止';
+  $('stopLive').className = S.long ? 'btn primary' : 'btn'; live.ovl = null; live.ovlT = 0; live.flashUntil = 0; live.lastShot = 0; $('saveOut').hidden = true; $('saveMsg').hidden = true;
+  live.stuckSince = 0; $('shoot').classList.remove('nudge');
+  setGuide(S.long ? '把票据放进画面，先对准顶部' : guideOn() ? '把' + noun() + '放进框里' : '把' + noun() + '放进画面中央', 0, '');
   live.raf = requestAnimationFrame(liveTick);
 }
 
-// Put the <video> element and the stage back to a clean state, as on a fresh page load.
-function resetVideo() {
-  try { video.pause(); } catch (e) {}
-  video.srcObject = null;
-  video.removeAttribute('src');
-  try { video.load(); } catch (e) {}
+// First-run tips: the cheapest fix for hard scenes is to set them up better.
+var TIPS_KEY = 'docedge-tips-seen';
+function tipsSeen() { try { return localStorage.getItem(TIPS_KEY) === '1'; } catch (e) { return !!S.tipsSeen; } }
+function showTips(then) {
+  var t = $('tips');
+  t.hidden = false; $('empty').hidden = true; t.parentNode.classList.add('tipson');
+  S.afterTips = then || null;
+  $('tipsGo').textContent = then ? '知道了，开始' : '知道了';
+  $('tipsGo').focus();
 }
-// Resolves once the stream's real frame size is known (the old stream's size can linger before that).
-function videoReady(gen) {
-  return new Promise(function (ok, fail) {
-    var t0 = performance.now();
-    (function check() {
-      if (gen !== live.gen) { fail(new Error('superseded')); return; }
-      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) { ok(); return; }
-      if (performance.now() - t0 > 6000) { fail(new Error('timeout')); return; }
-      setTimeout(check, 50);
-    })();
-  });
+function closeTips() {
+  $('tips').hidden = true; $('tips').parentNode.classList.remove('tipson');
+  S.tipsSeen = true; try { localStorage.setItem(TIPS_KEY, '1'); } catch (e) {}
+  if (S.mode === 'empty') $('empty').hidden = false;
+  var f = S.afterTips; S.afterTips = null;
+  if (f) f();
 }
+function withTips(f) { return function () { if (tipsSeen()) f(); else showTips(f); }; }
 
 function startLive() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -3197,50 +3008,14 @@ function startLive() {
     return;
   }
   stopLive(false);
-  freshVideo();
-  // On Android this also hides the browser's address bar (must be asked for inside the tap; iOS ignores it).
-  var de = document.documentElement;
-  if (wantFullcam() && de.requestFullscreen && !document.fullscreenElement) {
-    try { de.requestFullscreen({ navigationUI: 'hide' }).catch(function () {}); } catch (e) {}
-  }
-  // Each open gets a number; an older open that finishes late must not take over (or keep) the camera.
-  var gen = live.gen = (live.gen || 0) + 1;
   setStatus('正在打开相机…');
-  // give the camera a moment to be released before asking for it again, or some phones hand back an odd mode
-  new Promise(function (ok) { setTimeout(ok, 250); }).then(function () {
-    if (gen !== live.gen) throw new Error('superseded');
-    return openCamera();
-  }).then(function (stream) {
-    if (gen !== live.gen) { stream.getTracks().forEach(function (t) { t.stop(); }); throw new Error('superseded'); }
+  openCamera().then(function (stream) {
     live.stream = stream; video.srcObject = stream;
-    return video.play().then(function () { return videoReady(gen); });
-  }).then(function () {
-    S.sw = video.videoWidth; S.sh = video.videoHeight; fitView();
-    enterLive();
-  }).catch(function (e) {
-    if (e && e.message === 'superseded') return;
+    return video.play();
+  }).then(enterLive).catch(function () {
     stopLive();
     setStatus('实时相机在这个嵌入页面里被禁用了，不是手机设置的问题。点「拍照」直接调起相机拍一张，或者用「模拟手持视频」。', true);
   });
-}
-// The stream can change its frame size on the fly (turning the phone, the camera settling): refit at once.
-function onVideoResize() {
-  if (S.mode !== 'live' || live.sim || !video.videoWidth) return;
-  if (S.sw !== video.videoWidth || S.sh !== video.videoHeight) { S.sw = video.videoWidth; S.sh = video.videoHeight; fitView(); render(); }
-}
-video.addEventListener('resize', onVideoResize);
-// Some phone browsers (iOS Safari especially) keep the previous stream's frame size and rotation on a
-// <video> element that gets a new stream, which shows the picture stretched until the page is reloaded.
-// So every camera open gets a brand-new element.
-function freshVideo() {
-  resetVideo();
-  video.removeEventListener('resize', onVideoResize);
-  var v = document.createElement('video');
-  v.id = 'video'; v.className = video.className;
-  v.muted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-  video.parentNode.replaceChild(v, video);
-  video = v;
-  video.addEventListener('resize', onVideoResize);
 }
 
 // rear camera by default; falls back to whatever camera exists (e.g. a laptop webcam)
@@ -3280,14 +3055,21 @@ function startSim() {
       var fr = document.createElement('canvas'); fr.width = 600; fr.height = 800;
       var z = 1.16, halfWin = 400 / z, start = 200 + halfWin - 70 / z, end = 200 + rec.h - halfWin + 70 / z;
       live.sim = { long: true, world: world, frame: fr, ctx: fr.getContext('2d'), t0: performance.now(), ph: Math.random() * 6, z: z,
-        cy: start - 160, target: start, step: (1 - GHOST_FR) * 800 / z, end: end, lastT: performance.now() };
+        cy: start - 160, target: start, step: 0.6 * 800 / z, end: end, lastT: performance.now() };
       enterLive();
       return;
     }
-    var sc = D.makeScene('complex', 40 + S.simSeed, 880, 660, {});
-    var scene = document.createElement('canvas'); scene.width = sc.w; scene.height = sc.h;
-    scene.getContext('2d').putImageData(new ImageData(sc.data, sc.w, sc.h), 0, 0);
-    var frame = document.createElement('canvas'); frame.width = 800; frame.height = 600;
+    var scene = document.createElement('canvas'), frame = document.createElement('canvas');
+    if ($('target').value === 'receipt') { // a receipt on a desk, phone held upright
+      var rr = D.makeReceipt(S.simSeed + 40, 300, 2.4), rv = D.makeReceiptView(rr, { W: 600, H: 800, widthFrac: 0.36, vc: 0.5, rot: 0.08, bg: $('harder').checked ? 'grey' : 'wood', seed: S.simSeed });
+      scene.width = 600; scene.height = 800; scene.getContext('2d').putImageData(new ImageData(rv.data, 600, 800), 0, 0);
+      frame.width = 600; frame.height = 800;
+    } else {
+      var sc = D.makeScene('complex', 40 + S.simSeed, 880, 660, {});
+      scene.width = sc.w; scene.height = sc.h;
+      scene.getContext('2d').putImageData(new ImageData(sc.data, sc.w, sc.h), 0, 0);
+      frame.width = 800; frame.height = 600;
+    }
     live.sim = { scene: scene, frame: frame, ctx: frame.getContext('2d'), t0: performance.now(), ph: Math.random() * 6 };
     enterLive();
   }, 30);
@@ -3322,15 +3104,14 @@ function drawSimFrame() {
 function stopLive(restore) {
   if (live.raf) cancelAnimationFrame(live.raf);
   live.raf = 0;
-  live.gen = (live.gen || 0) + 1; // cancels a camera open that is still in progress
   if (live.stream) { live.stream.getTracks().forEach(function (t) { t.stop(); }); live.stream = null; }
   video.srcObject = null; live.sim = null;
-  setFullcam(false);
-  $('livebar').classList.remove('on'); $('guide').hidden = true; view.parentNode.classList.remove('cam'); $('shots').hidden = true;
-  if (S.mode === 'live' && S.long && LONG.shots.length && restore !== false) {
-    // finished shooting a long receipt: now find the edges in every section and stitch them
-    S.locked = false; S.ready = false; S.track = null; live.fps = 0; live.last = 0;
-    processShots();
+  $('livebar').classList.remove('on'); $('guide').hidden = true; view.parentNode.classList.remove('cam'); $('shoot').classList.remove('nudge');
+  if (S.mode === 'live' && S.long && LONG.lastCap && restore !== false) {
+    // finished a long-receipt scan: show the last section, whose corners can still be adjusted
+    var lc = LONG.lastCap;
+    S.mode = 'image'; S.locked = false; S.ready = false; S.track = null; live.fps = 0; live.last = 0;
+    loadStill(lc.canvas, lc.w, lc.h, null, { noSegment: true, corners: lc.corners, segId: lc.segId });
     return;
   }
   if (S.mode === 'live') {
@@ -3344,7 +3125,6 @@ function stopLive(restore) {
 function liveTick() {
   if (S.mode !== 'live') return;
   live.raf = requestAnimationFrame(liveTick);
-  if (S.long) { liveTickLong(); return; }
   var srcEl, vw, vh;
   if (live.sim) { drawSimFrame(); srcEl = live.sim.frame; vw = srcEl.width; vh = srcEl.height; }
   else { srcEl = video; vw = video.videoWidth; vh = video.videoHeight; if (video.readyState < 2 || !vw) return; }
@@ -3374,10 +3154,12 @@ function liveTick() {
   var nC = det ? det.candidates.length : 0;
   if (!st) { // full detection on the whole frame
     var t1 = performance.now();
-    det = D.detect(frame.data, lw, lh, detOpts({ work: 256, debug: S.showLines, centerRule: STRICT.centerRule, minArea: S.long ? LONG_DET.minArea : STRICT.minArea, maxArea: STRICT.maxArea }));
-    if (det.debug) det.debug.lines.forEach(function (L) { L.a.x *= k; L.a.y *= k; L.b.x *= k; L.b.y *= k; });
+    var cr = guideOn() ? D.guideRect(lw, lh, TARGET[$('target').value].aspect).crop : { x: 0, y: 0, w: lw, h: lh };
+    var px0 = cr.w === lw && cr.h === lh ? frame.data : D.cropRGBA(frame.data, lw, lh, cr);
+    det = D.detect(px0, cr.w, cr.h, detOpts({ work: 256, debug: S.showLines, centerRule: STRICT.centerRule, minArea: S.long ? LONG_DET.minArea : STRICT.minArea, maxArea: STRICT.maxArea, preferInner: !S.long }));
+    if (det.debug) det.debug.lines.forEach(function (L) { L.a.x = (L.a.x + cr.x) * k; L.a.y = (L.a.y + cr.y) * k; L.b.x = (L.b.x + cr.x) * k; L.b.y = (L.b.y + cr.y) * k; });
     var cands = det.candidates.map(function (c) {
-      return { corners: c.corners.map(function (p) { return { x: p.x * k, y: p.y * k }; }), confidence: c.confidence, sides: c.sides, blurPx: c.blurPx, glare: c.glare };
+      return { corners: c.corners.map(function (p) { return { x: (p.x + cr.x) * k, y: (p.y + cr.y) * k }; }), confidence: c.confidence, sides: c.sides, gaps: c.gaps, blurPx: c.blurPx, glare: c.glare };
     });
     st = tracker.update(cands, now, vw, vh);
     tookMs = performance.now() - t1;
@@ -3392,57 +3174,48 @@ function liveTick() {
   }
   S.det = det; S.track = st;
   var tg = st.target, as = null;
-  if (tg) as = D.assess(tg.corners, vw, vh, { blurPx: tg.cand.blurPx, glare: tg.cand.glare, longSide: lw, stable: st.stable, long: S.long });
+  var gR = null;
+  if (guideOn()) { // checks use the crop detection ran in, brought back to full-frame coordinates
+    var cR = D.guideRect(lw, lh, TARGET[$('target').value].aspect).crop;
+    gR = { crop: { x: cR.x * k, y: cR.y * k, w: cR.w * k, h: cR.h * k }, frame: D.guideRect(vw, vh, TARGET[$('target').value].aspect).frame };
+  }
+  if (tg) as = D.assess(tg.corners, vw, vh, { blurPx: tg.cand.blurPx, glare: tg.cand.glare, longSide: lw, stable: st.stable, long: S.long, noun: noun(),
+    gaps: tg.cand.gaps, region: gR ? gR.crop : null, guide: gR ? gR.frame : null });
   S.corners = tg ? tg.corners : null;
-  S.locked = !!tg; S.ready = !!(as && as.ready);
+  // long receipt: before capturing a section, check it overlaps the previous one by a useful amount
+  var lb = null, segN = LONG.segs.length, lastSeg = LONG.segs[segN - 1];
+  if (S.long) {
+    if (!tg) live.ovl = null;
+    else if (lastSeg && now - (live.ovlT || 0) > 400) {
+      live.ovlT = now;
+      var cs = tg.corners.map(function (p) { return { x: p.x / k, y: p.y / k }; });
+      var curS = D.receiptStrip(frame.data, lw, lh, cs, 96, false);
+      if (!lastSeg.A1) lastSeg.A1 = D.highPass(D.shrinkGray(lastSeg.strip.data, lastSeg.strip.w, lastSeg.strip.h, 96));
+      var mo = D.matchSeam(lastSeg.strip, curS, { coarseOnly: true, fixedScale: true, A1: lastSeg.A1 });
+      live.ovl = !mo.ok ? 'none' : mo.dir < 0 ? 'up' : mo.ovFracB > 0.75 ? 'more' : mo.ovFracB < 0.2 ? 'less' : 'good';
+    }
+    if (tg && !segN && D.virtualSides(tg.corners, vw, vh)[0]) lb = { t: '先对准票据顶部', kind: '' };
+    else if (tg && segN && live.ovl === 'more' && lastSeg.hasBottom) lb = { t: '好像到底了。拍完点「完成」，没到底就继续往下移', kind: 'ok' };
+    else if (tg && segN && live.ovl !== 'good') lb = { t: { none: '和上一段对不上，请往回移一点', up: '请往下移', more: '继续往下移', less: '重叠偏少，请往回移一点' }[live.ovl] || '正在比对上一段…', kind: live.ovl === 'none' ? 'warn' : '' };
+  }
+  S.locked = !!tg; S.ready = !!(as && as.ready && !lb);
   S.cur = { found: !!tg, confidence: tg ? tg.conf : 0, sides: tg ? tg.cand.sides : null, timing: { total: tookMs }, work: det.work, nLines: det.nLines, nCands: nC, assess: as };
   if (live.last) live.fps = live.fps ? live.fps * 0.9 + 100 / (now - live.last) : 1000 / (now - live.last);
   live.last = now;
   render();
   if (now - live.lastRead > 200) { live.lastRead = now; updateReadout(); }
-  if (!tg) setGuide(st.searchHint ? '请将文档放在简洁的背景上' : '把文档放进画面中央', 0, st.searchHint ? 'warn' : '');
+  if (live.flashUntil && now < live.flashUntil) setGuide(live.flashText, 1, 'ok');
+  else if (!tg) setGuide(st.searchHint ? (S.long ? '找不到票据。请放在深色纯色的桌面上，或点「拍下这一帧」' : guideOn() ? '把' + noun() + '整个放进框里；下面垫着纸、书或别的票据时，换到深色纯色桌面上' : '请把' + noun() + '放在深色纯色的桌面上，一次只放一张')
+    : S.long ? (segN ? '对准票据接下来的部分' : '把票据放进画面，先对准顶部') : guideOn() ? '把' + noun() + '放进框里' : '把' + noun() + '放进画面中央', 0, st.searchHint ? 'warn' : '');
+  else if (lb) setGuide(lb.t, 0, lb.kind);
   else if (as.ready) setGuide($('auto').checked ? '很好，保持不动' : '可以拍了', 1, 'ok');
   else setGuide(as.hints.length === 1 && as.hint === '请拿稳' && as.checks.sharp && st.stableMs > 0 ? '保持不动…' : as.hint, Math.min(1, st.stableMs / 1000), '');
-  if (S.ready && $('auto').checked && !live.shooting) shoot();
-}
-
-// Long receipt, live: no detection while shooting. The person frames each section and presses the
-// shutter; edges are found and the sections stitched only after they confirm with 「完成」.
-function liveTickLong() {
-  var vw, vh;
-  if (live.sim) { drawSimFrame(); vw = live.sim.frame.width; vh = live.sim.frame.height; }
-  else { vw = video.videoWidth; vh = video.videoHeight; if (video.readyState < 2 || !vw) return; }
-  if (S.sw !== vw || S.sh !== vh) { S.sw = vw; S.sh = vh; fitView(); }
-  S.corners = null;
-  render();
-  drawGhost();
-  if (live.shooting) return;
-  var n = LONG.shots.length, now = performance.now();
-  if (live.flashUntil && now < live.flashUntil) setGuide(live.flashText, 1, 'ok');
-  else setGuide(n ? '第 ' + (n + 1) + ' 段：往下移，留一点重叠' : '第 1 段：先拍票据顶部', 0, '');
-}
-// The bottom quarter of the previous section, half see-through, across the top of the frame: line its
-// printing up with the live picture and the new section overlaps the last one by about a quarter.
-var GHOST_FR = 0.25;
-function drawGhost() {
-  var last = LONG.shots[LONG.shots.length - 1];
-  if (!last || !$('ghost').checked) return;
-  var g = last.ghost, W = view.width, H = view.height, px = W / parseFloat(view.style.width), gh = H * GHOST_FR;
-  vctx.globalAlpha = 0.6;
-  if (g) vctx.drawImage(g, 0, 0, W, gh);
-  else { var t = last.thumb; vctx.drawImage(t, 0, t.height * (1 - GHOST_FR), t.width, t.height * GHOST_FR, 0, 0, W, gh); }
-  vctx.globalAlpha = 1;
-  // a bold dashed line where the previous section ended, with a label
-  vctx.lineWidth = 3 * px; vctx.strokeStyle = 'rgba(0,0,0,0.55)';
-  vctx.beginPath(); vctx.moveTo(0, gh); vctx.lineTo(W, gh); vctx.stroke();
-  vctx.setLineDash([12 * px, 8 * px]); vctx.strokeStyle = '#FFD23F';
-  vctx.beginPath(); vctx.moveTo(0, gh); vctx.lineTo(W, gh); vctx.stroke(); vctx.setLineDash([]);
-  var fs = 13 * px, label = '上一段的末尾，与画面对齐', tw;
-  vctx.font = '600 ' + fs + 'px system-ui, sans-serif';
-  tw = vctx.measureText(label).width;
-  var lx = (W - tw) / 2 - 8 * px, ly = gh + 6 * px;
-  vctx.fillStyle = 'rgba(0,0,0,0.6)'; vctx.fillRect(lx, ly, tw + 16 * px, fs + 10 * px);
-  vctx.fillStyle = '#FFD23F'; vctx.textBaseline = 'top'; vctx.fillText(label, lx + 8 * px, ly + 5 * px);
+  // stuck for 3 seconds (nothing locked, or locked but never ready): point at the manual shutter
+  if (S.ready || live.shooting) live.stuckSince = 0;
+  else if (!live.stuckSince) live.stuckSince = now;
+  var stuck = !!live.stuckSince && now - live.stuckSince > 3000;
+  if ($('shoot').classList.contains('nudge') !== stuck) $('shoot').classList.toggle('nudge', stuck);
+  if (S.ready && $('auto').checked && !live.shooting && (!S.long || (now - (live.lastShot || 0) > 1200 && !(live.flashUntil && now < live.flashUntil)))) shoot();
 }
 
 function shoot() {
@@ -3475,168 +3248,60 @@ function shoot() {
   }).catch(function () { clearTimeout(timer); fallback(); });
 }
 
-/* ---------- long receipt, live: shoot sections by hand, process them after 「完成」 ---------- */
-
+// Long receipt, live: capture one section and keep the camera running for the next one.
 function grabFrame() {
   var c = document.createElement('canvas');
   if (live.sim) { c.width = live.sim.frame.width; c.height = live.sim.frame.height; c.getContext('2d').drawImage(live.sim.frame, 0, 0); }
   else { c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); }
   return c;
 }
-function makeThumb(c) {
-  var s = Math.min(1, 360 / Math.max(c.width, c.height)), t = document.createElement('canvas');
-  t.width = Math.round(c.width * s); t.height = Math.round(c.height * s);
-  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  return t;
+function addSegmentFromCanvas(cv, w, h, fallback) {
+  var s = Math.min(1, Math.sqrt(16000000 / (w * h))), w2 = Math.round(w * s), h2 = Math.round(h * s);
+  var t = document.createElement('canvas'); t.width = w2; t.height = h2;
+  var tc = t.getContext('2d'); tc.drawImage(cv, 0, 0, w2, h2);
+  var data = tc.getImageData(0, 0, w2, h2).data, opts = detOpts({});
+  if (Math.max(w2, h2) > 1400) {
+    var ms = 1100 / Math.max(w2, h2), mc = document.createElement('canvas');
+    mc.width = Math.round(w2 * ms); mc.height = Math.round(h2 * ms);
+    var mx = mc.getContext('2d'); mx.drawImage(t, 0, 0, mc.width, mc.height);
+    opts.mid = { data: mx.getImageData(0, 0, mc.width, mc.height).data, w: mc.width, h: mc.height };
+  }
+  var det = D.detect(data, w2, h2, opts);
+  var corners = det.found ? det.corners : fallback ? fallback.map(function (p) { return { x: p.x * s, y: p.y * s }; }) : null;
+  if (!corners) return null;
+  var seg = pushSegment(data, w2, h2, corners);
+  LONG.lastCap = { canvas: t, w: w2, h: h2, corners: corners, segId: seg.id };
+  return seg;
 }
-function flash(text, ms) { live.flashText = text; live.flashUntil = performance.now() + (ms || 900); }
-
-// Take one section. Kept as a compressed photo (a full-size canvas per section would run a phone out of memory).
 function captureSegment() {
   if (live.shooting || S.mode !== 'live') return;
-  var c = grabFrame();
-  if (!c.width) return;
-  var thumb = makeThumb(c), guided = $('ghost').checked && LONG.shots.length > 0;
-  // the bottom quarter of this frame, sharp enough to line the next section up against at full screen
-  var gs = Math.min(1, 1080 / c.width), ghost = document.createElement('canvas');
-  ghost.width = Math.round(c.width * gs); ghost.height = Math.max(1, Math.round(c.height * GHOST_FR * gs));
-  ghost.getContext('2d').drawImage(c, 0, c.height * (1 - GHOST_FR), c.width, c.height * GHOST_FR, 0, 0, ghost.width, ghost.height);
-  live.shooting = true; live.lastShot = performance.now(); updateLiveBar();
-  var add = function (blob) {
+  var c = grabFrame(), track0 = S.corners ? S.corners.map(function (p) { return { x: p.x, y: p.y }; }) : null;
+  live.shooting = true; live.lastShot = performance.now();
+  var after = function (seg) {
     live.shooting = false;
-    if (S.mode !== 'live') return;
-    if (!blob) { flash('这一张没拍成，请再拍一次', 1400); updateLiveBar(); return; }
-    LONG.shots.push({ blob: blob, thumb: thumb, ghost: ghost, guided: guided });
-    flash('已拍第 ' + LONG.shots.length + ' 段');
-    renderShots(); updateLiveBar();
+    if (!seg) { live.flashText = '这一段没找到票据，请再拍一次'; live.flashUntil = performance.now() + 1200; return; }
+    live.flashText = '已拍第 ' + LONG.segs.length + ' 段'; live.flashUntil = performance.now() + 900;
+    live.ovl = null; live.ovlT = 0;
     if (live.sim && live.sim.long) live.sim.target = Math.min(live.sim.target + live.sim.step, live.sim.end);
   };
-  // Always the video frame, never a separate high-res still: the sections are stacked using the overlay,
-  // which is cut from what the screen showed, and a still can have a different crop or field of view.
-  c.toBlob(add, 'image/jpeg', 0.95);
-}
-function renderShots() {
-  var box = $('shots');
-  box.textContent = '';
-  LONG.shots.forEach(function (s, i) {
-    var f = document.createElement('figure'), b = document.createElement('span');
-    f.className = 'shot'; b.textContent = i + 1;
-    f.appendChild(s.thumb); f.appendChild(b); box.appendChild(f);
-  });
-  box.hidden = !(S.long && S.mode === 'live' && LONG.shots.length);
-  box.scrollLeft = box.scrollWidth;
-  updateBarH();
-}
-function updateLiveBar() {
-  var lg = !!S.long, n = LONG.shots.length;
-  $('shoot').textContent = lg ? '拍第 ' + (n + 1) + ' 段' : '拍下这一帧';
-  $('shoot').disabled = !!live.shooting;
-  $('autoWrap').hidden = lg;
-  $('shotUndo').hidden = !lg || !n; $('shotUndo').disabled = !!live.shooting;
-  $('ghostWrap').hidden = !lg || !n;
-  $('stopLive').textContent = lg ? (n ? '完成拼接' : '退出相机') : '停止';
-  $('stopLive').className = lg && n ? 'btn primary' : 'btn';
-  $('stopLive').disabled = !!live.shooting;
-  updateBarH();
-}
-// After 「完成」: stack the sections exactly as the overlay lined them up, with no image matching.
-// Each section was framed so that its top GHOST_FR shows what the previous section showed in its bottom
-// GHOST_FR, so section i starts (1 - GHOST_FR) of a frame height below section i-1. The cut sits in the
-// middle of that overlap with a short cross-fade. The receipt's edges are then found once, on the whole
-// stacked picture, and it is straightened in one go.
-var STACK_MAX_PX = 12000000; // stay under iOS Safari's canvas size limit
-// Find the receipt in one section photo. Returns its corners ordered top-left, top-right, bottom-right,
-// bottom-left (in the photo's pixels), or null.
-function detectShot(img, w, h) {
-  var s = Math.min(1, 1100 / Math.max(w, h)), c = document.createElement('canvas');
-  c.width = Math.round(w * s); c.height = Math.round(h * s);
-  var x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
-  var det = D.detect(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, detOpts({}));
-  if (!det.found) return null;
-  var p = det.corners.map(function (q) { return { x: q.x / s, y: q.y / s }; }).sort(function (a, b) { return a.y - b.y; });
-  var t = p.slice(0, 2).sort(function (a, b) { return a.x - b.x; }), b = p.slice(2).sort(function (a, b) { return a.x - b.x; });
-  return [t[0], t[1], b[1], b[0]];
-}
-function processShots() {
-  var shots = LONG.shots, n = shots.length;
-  LONG.shots = [];
-  clearSegments();
-  setStatus('正在按对齐引导拼接这 ' + n + ' 段…');
-  var out = null, octx = null, ow = 0, fh = 0, i = 0, failed = [], topQ = null, botQ = null;
-  // If the camera is opened again while this runs, drop this result: loading it would close the camera.
-  var gen0 = live.gen;
-  var next = function () {
-    if (live.gen !== gen0) return;
-    if (i >= n) {
-      if (failed.length) { // never hand back a receipt with a section silently missing
-        setStatus('第 ' + failed.join('、') + ' 段的照片读不出来，没法拼接。请重新拍。', true);
-        return;
-      }
-      finishShots(out, n, receiptQuad(out, fh, topQ, botQ));
-      return;
-    }
-    var k = i++;
-    decodeBlob(shots[k].blob).then(function (d) {
-      // The receipt's top edge comes from the first section and its bottom edge from the last one,
-      // each found in that photo alone and moved to where the photo sits in the stack.
-      var map = function (q, y0) { return q && q.map(function (p) { return { x: p.x * ow / d.w, y: y0 + p.y * fh / d.h }; }); };
-      var tq = k === 0 ? detectShot(d.img, d.w, d.h) : null, bq = k === n - 1 ? (k === 0 ? tq : detectShot(d.img, d.w, d.h)) : null;
-      if (!out) {
-        var s = Math.min(1, Math.sqrt(STACK_MAX_PX / (d.w * d.h * (1 + (n - 1) * (1 - GHOST_FR)))));
-        ow = Math.round(d.w * s); fh = d.h * s;
-        out = document.createElement('canvas');
-        out.width = ow; out.height = Math.round(fh * (1 + (n - 1) * (1 - GHOST_FR)));
-        octx = out.getContext('2d');
-      }
-      var y0 = k * (1 - GHOST_FR) * fh, sy = d.h / fh; // destination top of this section; source rows per output row
-      if (k === 0) octx.drawImage(d.img, 0, 0, d.w, d.h, 0, y0, ow, fh);
-      else {
-        var cut = GHOST_FR / 2 * fh, F = Math.max(2, 0.015 * fh), K = 8, step = 2 * F / K;
-        for (var j = 0; j < K; j++) { // cross-fade band around the cut
-          var a = cut - F + j * step;
-          octx.globalAlpha = (j + 0.5) / K;
-          octx.drawImage(d.img, 0, a * sy, d.w, step * sy, 0, y0 + a, ow, step);
-        }
-        octx.globalAlpha = 1;
-        octx.drawImage(d.img, 0, (cut + F) * sy, d.w, d.h - (cut + F) * sy, 0, y0 + cut + F, ow, fh - cut - F);
-      }
-      if (k === 0) topQ = map(tq, 0);
-      if (k === n - 1) botQ = map(bq, y0);
-      d.close();
-      setTimeout(next, 10);
-    }).catch(function () { failed.push(k + 1); setTimeout(next, 0); });
-  };
-  setTimeout(next, 30);
-}
-// The receipt's four corners in the stacked picture. The top edge must lie inside the first section and
-// the bottom edge inside the last one, so the result always runs over every section; where a section's
-// edge was not found, the picture's own top or bottom stands in for it.
-function receiptQuad(stack, fh, topQ, botQ) {
-  var W = stack.width, H = stack.height, clampY = function (y, lo, hi) { return Math.max(lo, Math.min(hi, y)); };
-  // sides: from whichever end was found (a straight receipt has the same sides top to bottom)
-  var tl = topQ ? topQ[0] : botQ ? { x: botQ[3].x, y: 0 } : { x: 0, y: 0 };
-  var tr = topQ ? topQ[1] : botQ ? { x: botQ[2].x, y: 0 } : { x: W, y: 0 };
-  var br = botQ ? botQ[2] : topQ ? { x: topQ[1].x, y: H } : { x: W, y: H };
-  var bl = botQ ? botQ[3] : topQ ? { x: topQ[0].x, y: H } : { x: 0, y: H };
-  var q = [tl, tr, br, bl].map(function (p) { return { x: Math.max(0, Math.min(W, p.x)), y: p.y }; });
-  q[0].y = clampY(q[0].y, 0, fh); q[1].y = clampY(q[1].y, 0, fh);
-  q[2].y = clampY(q[2].y, H - fh, H); q[3].y = clampY(q[3].y, H - fh, H);
-  return { corners: q, found: !!(topQ && botQ) };
-}
-function finishShots(stack, n, quad) {
-  if (!stack) { setStatus('这几段照片读不出来了，请重新拍。', true); return; }
-  // one picture of the whole receipt, straightened once with the corners found above
-  loadStill(stack, stack.width, stack.height, null, { corners: quad.corners });
-  var sg = LONG.segs[0];
-  if (sg) sg.detFound = quad.found;
-  if (!quad.found) {
-    S.wantStitched = false;
-    setStatus('已按对齐引导拼好 ' + n + ' 段，但票据的顶边或底边没自动找到，先用了画面边缘。拖动四个角框出整张票据，下面的拉正结果会跟着更新。', true);
-  } else {
-    S.wantStitched = true; // show the straightened receipt in the top viewer once it is ready
-    if (LONG.layout && LONG.layoutN === LONG.segs.length && !LONG.busy) showLongResult();
-    setStatus('已按对齐引导拼好 ' + n + ' 段并拉正。框得不准的话，在「长票据分段」里点「调整」拖动四个角。');
-  }
+  var track = !live.sim && live.stream && $('hiPhoto').checked && window.ImageCapture ? live.stream.getVideoTracks()[0] : null;
+  if (!track) { after(addSegmentFromCanvas(c, c.width, c.height, track0)); return; }
+  setGuide('正在拍高清照片，别动', 1, 'shoot');
+  var done = false, ic = new ImageCapture(track);
+  var fallback = function () { if (done) return; done = true; after(addSegmentFromCanvas(c, c.width, c.height, track0)); };
+  var timer = setTimeout(fallback, 5000);
+  ic.getPhotoCapabilities().then(function (cap) {
+    var o = {};
+    if (cap && cap.imageWidth && cap.imageWidth.max) { o.imageWidth = cap.imageWidth.max; o.imageHeight = cap.imageHeight.max; }
+    return ic.takePhoto(o);
+  }).catch(function () { return ic.takePhoto(); }).then(function (blob) {
+    return createImageBitmap(blob, { imageOrientation: 'from-image' });
+  }).then(function (bmp) {
+    if (done) return;
+    done = true; clearTimeout(timer);
+    var seg = addSegmentFromCanvas(bmp, bmp.width, bmp.height, null);
+    after(seg || addSegmentFromCanvas(c, c.width, c.height, track0));
+  }).catch(function () { clearTimeout(timer); fallback(); });
 }
 
 /* ---------- wiring ---------- */
@@ -3651,7 +3316,11 @@ $('file').addEventListener('change', function (e) {
   next();
 });
 $('fileCam').addEventListener('change', function (e) { loadFile(e.target.files[0]); e.target.value = ''; });
-$('startSim').addEventListener('click', startSim);
+$('startSim').addEventListener('click', withTips(startSim));
+$('showTips').addEventListener('click', function () { showTips(null); });
+$('tipsGo').addEventListener('click', closeTips);
+$('target').addEventListener('change', function () { if (S.mode === 'live') { live.tracker.reset(); live.lastDet = null; live.sig = null; } else if (S.mode === 'image' && S.src && !S.long) { detectStill(); } });
+$('guideOn').addEventListener('change', function () { if (S.mode === 'live') { live.tracker.reset(); live.lastDet = null; live.sig = null; } });
 $('longMode').addEventListener('change', function (e) { setLong(e.target.checked); });
 $('segUndo').addEventListener('click', function () {
   var gone = LONG.segs.pop();
@@ -3661,13 +3330,6 @@ $('segUndo').addEventListener('click', function () {
   scheduleStitch();
 });
 $('segClear').addEventListener('click', function () { clearSegments(); showLongResult(); });
-$('segAll').addEventListener('click', function () { showStitched(); renderSegList(); setStatus('整张拼接图。点某一段的「调整」可以微调它。'); });
-$('shotUndo').addEventListener('click', function () {
-  if (live.shooting || !LONG.shots.pop()) return;
-  if (live.sim && live.sim.long) live.sim.target -= live.sim.step;
-  flash('已删掉，重新拍第 ' + (LONG.shots.length + 1) + ' 段', 1100);
-  renderShots(); updateLiveBar();
-});
 
 // Save the rectified page exactly as shown (after finger removal and the chosen filter).
 // The file that gets saved: rectified at the source's own pixel density, never downscaled.
@@ -3717,7 +3379,7 @@ $('saveOut').addEventListener('click', saveOut);
 $('camRes').addEventListener('change', function () { if (S.mode === 'live' && !live.sim) startLive(); });
 $('camFace').addEventListener('change', function () { if (S.mode === 'live' && !live.sim) startLive(); });
 $('rmFingers').addEventListener('change', function (e) { S.rmFingers = e.target.checked; updateResult(); });
-$('startLive').addEventListener('click', startLive);
+$('startLive').addEventListener('click', withTips(startLive));
 $('stopLive').addEventListener('click', function () { stopLive(); });
 $('shoot').addEventListener('click', shoot);
 $('redetect').addEventListener('click', function () { if (S.mode === 'image') detectStill(); });
@@ -3735,7 +3397,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function 
   });
 });
 var rz = 0;
-window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { updateBarH(); fitView(); render(); }, 120); });
+window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { fitView(); render(); }, 120); });
 document.addEventListener('visibilitychange', function () { if (document.hidden && S.mode === 'live') stopLive(); });
 // The camera picture is shown by the <video> element itself, with the canvas as a transparent overlay,
 // so playback stays smooth even while a detection is running.
